@@ -74,3 +74,6 @@ dotnet_code_quality.CA1826.exclude_ordefault_methods = true
 
 # IDE0120: Simplify LINQ expression
 dotnet_diagnostic.IDE0120.severity = silent
+
+# IDE0002: Simplify Member Access
+dotnet_diagnostic.IDE0002.severity = none
