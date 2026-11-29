@@ -417,4 +417,23 @@ public static class FileInfoExtensions
         Check.NotNull(content);
         File.WriteAllText(file.FullName, content, encoding ?? Encoding.UTF8);
     }
+
+    public static FileInfo InsertBeforeExtension(this FileInfo file, string insert)
+    {
+        Check.NotNull(file);
+        Check.NotNull(insert);
+
+        if (insert.Length == 0)
+            return file;
+
+        var path = file.FullName;
+        var ext = Path.GetExtension(path);
+#if NET5_0_OR_GREATER
+        var dir = path.AsSpan(0, path.Length - ext.Length);
+#else
+        var dir = path[..^ext.Length];
+#endif
+        var newPath = string.Concat(dir, insert, ext);
+        return new FileInfo(newPath);
+    }
 }

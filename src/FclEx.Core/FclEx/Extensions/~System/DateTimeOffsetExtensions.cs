@@ -11,6 +11,8 @@ public static class DateTimeOffsetExtensions
 #if !NET5_0_OR_GREATER
         public static DateTimeOffset UnixEpoch => UnixEpoch;
 #endif
+
+        public static DateTimeOffset ChinaNow => DateTimeOffset.UtcNow.ToOffset(ChinaStandardTimeOffset);
     }
 
     /// <summary>
