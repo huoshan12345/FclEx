@@ -2,49 +2,41 @@ namespace FclEx.Slack;
 
 public static class ServiceCollectionExtensions
 {
-    public const string HttpClientName = nameof(SlackHttp);
+    public const string HttpClientName = nameof(SlackNet);
 
     /// <summary>
-    /// Register <see cref="SlackHttp"/> that implements <see cref="SlackNet"/>.<see cref="IHttp"/>.
+    /// Adds SlackNet services to the IServiceCollection with optional configuration and HttpClient options.
     /// </summary>
-    public static IServiceCollection AddSlackNetHttp(this IServiceCollection services, JsonSerializerSettings? jsonSettings = null, HttpClientOptions? options = null)
-    {
-        services.AddHttpClientWithPolly(HttpClientName, options);
-        services.TryAddSingletonBy<SlackHttp, IHttpClientFactory>(s => new SlackHttp(() => s.CreateClient(HttpClientName), jsonSettings));
-        return services;
-    }
-
-    /// <summary>
-    /// Register services for <see cref="SlackNet"/> and use <see cref="SlackHttp"/> for <see cref="SlackNet"/>.<see cref="IHttp"/>.
-    /// </summary>
-    public static IServiceCollection AddSlackNetExt(this IServiceCollection services, Action<ServiceCollectionSlackServiceConfiguration>? configure = null,
-        JsonSerializerSettings? jsonSettings = null, HttpClientOptions? options = null)
+    /// <param name="services"></param>
+    /// <param name="configure"></param>
+    /// <param name="options"></param>
+    /// <returns></returns>
+    public static IServiceCollection AddSlackNetExt(
+        this IServiceCollection services,
+        Action<ServiceCollectionSlackServiceConfiguration>? configure = null,
+        HttpClientOptions? options = null)
     {
         return services
-            .AddSlackNetHttp(jsonSettings, options)
+            .AddHttpClientWithPolly(HttpClientName, options)
+            .Services
             .AddSlackNet(c =>
             {
-                c.UseHttp(m => m.GetRequiredService<SlackHttp>());
+                c.UseHttpClient(m => m.CreateHttpClient(HttpClientName));
                 configure?.Invoke(c);
             });
     }
 
-    /// <summary>
-    /// Register services for <see cref="SlackNet.AspNetCore"/> and use <see cref="SlackHttp"/> for <see cref="SlackNet"/>.<see cref="IHttp"/>.
-    /// </summary>
-    /// <param name="services"></param>
-    /// <param name="jsonSettings"></param>
-    /// <param name="options"></param>
-    /// <param name="configure"></param>
-    /// <returns></returns>
-    public static IServiceCollection AddSlackNetAspNet(this IServiceCollection services, Action<AspNetSlackServiceConfiguration>? configure = null,
-        JsonSerializerSettings? jsonSettings = null, HttpClientOptions? options = null)
+    public static IServiceCollection AddSlackNetAspNet(
+        this IServiceCollection services,
+        Action<AspNetSlackServiceConfiguration>? configure = null,
+        HttpClientOptions? options = null)
     {
         return services
-            .AddSlackNetHttp(jsonSettings, options)
+            .AddHttpClientWithPolly(HttpClientName, options)
+            .Services
             .AddSlackNet(c =>
             {
-                c.UseHttp(m => m.GetRequiredService<SlackHttp>());
+                c.UseHttpClient(m => m.CreateHttpClient(HttpClientName));
                 configure?.Invoke(c);
             });
     }
