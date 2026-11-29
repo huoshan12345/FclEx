@@ -3,9 +3,20 @@
 /// <summary>
 /// Tracks consecutive failure counts per key. Thread-safe.
 /// </summary>
-public class FailureCounter : IFromString<FailureCounter>
+public class FailureCounter
+#if NET6_0_OR_GREATER
+    : IFromString<FailureCounter>
+#endif
 {
-    private readonly Lock _lock = new();
+
+    private readonly
+#if NET9_0_OR_GREATER
+        Lock
+#else
+        object
+#endif
+    _lock = new();
+
     private readonly Dictionary<string, int> _counts;
 
     public FailureCounter(
@@ -31,7 +42,7 @@ public class FailureCounter : IFromString<FailureCounter>
     public int GetCount(string key)
     {
         lock (_lock)
-            return _counts.GetValueOrDefault(key, 0);
+            return _counts.Get(key);
     }
 
     /// <summary>Records a failure for the key and returns the updated consecutive failure count.</summary>
@@ -118,5 +129,5 @@ public class FailureCounter : IFromString<FailureCounter>
 
     // Caller must hold _lock.
     private int IncrementUnsafe(string key)
-        => _counts[key] = _counts.GetValueOrDefault(key, 0) + 1;
+        => _counts[key] = _counts.Get(key) + 1;
 }

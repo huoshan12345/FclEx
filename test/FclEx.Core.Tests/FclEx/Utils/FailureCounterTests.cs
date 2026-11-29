@@ -68,7 +68,7 @@ public class FailureCounterTests
         {
             ["below"] = 1, ["at"] = 2, ["above"] = 3
         });
-        Assert.Equal(["above", "at"], counter.PopExhausted(2).Order().ToArray());
+        Assert.Equal(["above", "at"], counter.PopExhausted(2).OrderByOrdinal(x => x).ToArray());
         Assert.Equal(1, counter.Count);
         Assert.Equal(1, counter.GetCount("below"));
         Assert.Empty(counter.PopExhausted(2));
