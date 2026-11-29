@@ -105,7 +105,7 @@ public static class ConversationsApiExtensions
             var list = await api.List(true, 1000, conversationTypes, cursor);
             foreach (var item in list.Channels.Where(m => names.Contains(m.Name)))
             {
-                dic[item.Name] = item;
+                dic[item.Name ?? ""] = item;
             }
 
             cursor = list.ResponseMetadata.NextCursor;

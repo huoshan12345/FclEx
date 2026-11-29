@@ -2,10 +2,6 @@
   <ItemGroup>
     <_NonBlockedCompileProjects Include="FclEx.NewtonsoftJson" />
     <_NonBlockedCompileProjects Include="FclEx.NewtonsoftJson.Tests" />
-    <_NonBlockedCompileProjects Include="FclEx.Slack" />
-    <_NonBlockedCompileProjects Include="FclEx.Slack.Tests" />
-    <_NonBlockedCompileProjects Include="FclEx.Serilog.Slack" />
-    <_NonBlockedCompileProjects Include="FclEx.Serilog.Slack.Tests" />
   </ItemGroup>
   <ItemGroup>
     <_BlockedCompilePackages Include="IdentityModel" />
