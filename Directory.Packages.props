@@ -21,7 +21,6 @@
     <PackageVersion Include="Microsoft.Bcl.HashCode" Version="6.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
@@ -63,6 +62,7 @@
     Apply the version split to the dependency family so logging and caching stay aligned.
   -->
   <ItemGroup Condition="$([MSBuild]::VersionLessThan($(TargetFrameworkVersion), 11.0))">
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="[7.1.2, 8.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="[10.0.15, 11.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="[10.0.15, 11.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="[10.0.15, 11.0.0)" />
@@ -78,6 +78,7 @@
     <PackageVersion Include="Volo.Abp.Core" Version="[10.7.1, 11.0.0)" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::VersionGreaterThanOrEquals($(TargetFrameworkVersion), 11.0))">
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
