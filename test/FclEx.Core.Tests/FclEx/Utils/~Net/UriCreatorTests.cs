@@ -1,9 +1,9 @@
 namespace FclEx.Utils;
 
-public class UriCreatorTests
+public partial class UriCreatorTests
 {
     [Fact]
-    public void Constructor_WithoutSchemeHost_ShouldInitializeUriBuilderCorrectly()
+    public void Constructor_WithoutSchemeHost_ShouldInitializeComponentsCorrectly()
     {
         var creator = new UriCreator("", "", -1);
         Assert.Equal("", creator.Scheme);
@@ -12,12 +12,68 @@ public class UriCreatorTests
     }
 
     [Fact]
-    public void Constructor_WithSchemeHostAndPort_ShouldInitializeUriBuilderCorrectly()
+    public void Constructor_WithSchemeHostAndPort_ShouldInitializeComponentsCorrectly()
     {
         var creator = new UriCreator("http", "example.com", 8080);
         Assert.Equal("http", creator.Scheme);
         Assert.Equal("example.com", creator.Host);
         Assert.Equal(8080, creator.Port);
+    }
+
+    [Fact]
+    public void Constructor_WithSchemeAndHost_ShouldInitializeWithEmptyPath()
+    {
+        var creator = new UriCreator("http", "example.com");
+
+        Assert.Equal("http", creator.Scheme);
+        Assert.Equal("example.com", creator.Host);
+        Assert.Equal(-1, creator.Port);
+        Assert.Equal("", creator.Path);
+    }
+
+    [Fact]
+    public void Constructor_WithNullComponents_ShouldUseEmptyComponents()
+    {
+        var creator = new UriCreator(null, null, null);
+
+        Assert.Equal("", creator.Scheme);
+        Assert.Equal("", creator.Host);
+        Assert.Equal(-1, creator.Port);
+        Assert.Equal("", creator.Path);
+        Assert.Empty(creator.Query);
+        Assert.Equal("", creator.Fragment);
+    }
+
+    [Fact]
+    public void Constructor_WithEmptyPath_ShouldKeepPathEmpty()
+    {
+        var creator = new UriCreator("http", "example.com", -1, "");
+
+        Assert.Equal("", creator.Path);
+    }
+
+    [Fact]
+    public void Constructor_WithHostContainingPortAndNoPort_ShouldUsePortFromHost()
+    {
+        var creator = new UriCreator("http", "example.com:8080", -1);
+
+        Assert.Equal("example.com", creator.Host);
+        Assert.Equal(8080, creator.Port);
+    }
+
+    [Fact]
+    public void Constructor_WithHostContainingPortAndExplicitPort_ShouldUseExplicitPort()
+    {
+        var creator = new UriCreator("http", "example.com:8080", 9090);
+
+        Assert.Equal("example.com", creator.Host);
+        Assert.Equal(9090, creator.Port);
+    }
+
+    [Fact]
+    public void Constructor_WithInvalidScheme_ShouldThrowArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => new UriCreator("1http", "example.com", "/"));
     }
 
     [Fact]
@@ -29,50 +85,180 @@ public class UriCreatorTests
         Assert.Equal(8080, creator.Port);
         Assert.Equal("/path", creator.Path);
         Assert.Equal("value", creator.Query["query"]);
-        Assert.Equal("fragment", creator.Fragment.TrimStart('#'));
+        Assert.Equal("fragment", creator.Fragment);
     }
 
     [Fact]
     public void Constructor_WithRelativeUri_ShouldInitializeCorrectly()
     {
         var creator = new UriCreator("/path?query=value#fragment");
+        Assert.Equal("", creator.Scheme);
+        Assert.Equal("", creator.Host);
+        Assert.Equal(-1, creator.Port);
         Assert.Equal("/path", creator.Path);
         Assert.Equal("value", creator.Query["query"]);
-        Assert.Equal("fragment", creator.Fragment.TrimStart('#'));
+        Assert.Equal("fragment", creator.Fragment);
+    }
+
+    [Theory]
+    [InlineData("http://example.com/", 80)]
+    [InlineData("https://example.com/", 443)]
+    [InlineData("ftp://example.com/", 21)]
+    [InlineData("custom://example.com/", -1)]
+    [InlineData("http://example.com:8080/", 8080)]
+    [InlineData("https://example.com:443/", 443)]
+    public void Constructor_WithAbsoluteUriWithAuthority_ShouldUseExplicitOrDefaultPort(string uri, int expectedPort)
+    {
+        var creator = new UriCreator(uri);
+
+        Assert.Equal(expectedPort, creator.Port);
+    }
+
+    [Theory]
+    [InlineData("magnet:?xt=urn:btih:abc")]
+    [InlineData("mailto:user@example.com")]
+    [InlineData("urn:isbn:0451450523")]
+    public void Constructor_WithAbsoluteUriWithoutAuthority_ShouldHaveNoHostAndNoPort(string uri)
+    {
+        var creator = new UriCreator(uri);
+
+        Assert.Equal("", creator.Host);
+        Assert.Equal(-1, creator.Port);
+        Assert.Equal("", creator.UserName);
+    }
+
+    [Theory]
+    [InlineData("mailto:user@example.com", "mailto", "user@example.com")]
+    [InlineData("urn:isbn:0451450523", "urn", "isbn:0451450523")]
+    [InlineData("javascript:void(0)", "javascript", "void(0)")]
+    public void Constructor_WithAbsoluteUriWithoutAuthority_ShouldKeepOpaquePath(string uri, string expectedScheme, string expectedPath)
+    {
+        var creator = new UriCreator(uri);
+
+        Assert.Equal(expectedScheme, creator.Scheme);
+        Assert.Equal(expectedPath, creator.Path);
     }
 
     [Fact]
-    public void Build_WithFullUri_ShouldReturnExpectedUri()
+    public void Constructor_WithUserInfo_ShouldInitializeUserNameAndPassword()
     {
-        var creator = new UriCreator("http", "example.com", 8080, "/path")
-        {
-            Query =
-            {
-                ["query"] = "value",
-            },
-            Fragment = "#fragment",
-        };
+        var creator = new UriCreator("http://al%40ice:p%3Ass@example.com/");
 
-        var result = creator.Build();
-
-        Assert.Equal("http://example.com:8080/path?query=value#fragment", result.ToString());
+        Assert.Equal("al%40ice", creator.UserName);
+        Assert.Equal("p%3Ass", creator.Password);
+        Assert.Equal("example.com", creator.Host);
     }
 
     [Fact]
-    public void Build_WithRelativeUri_ShouldReturnExpectedRelativeUri()
+    public void Constructor_WithUserNameOnly_ShouldLeavePasswordEmpty()
     {
-        var creator = new UriCreator("/path")
-        {
-            Query =
-            {
-                ["query"] = "value",
-            },
-            Fragment = "#fragment",
-        };
+        var creator = new UriCreator("http://alice@example.com/");
 
-        var result = creator.Build();
+        Assert.Equal("alice", creator.UserName);
+        Assert.Equal("", creator.Password);
+    }
 
-        Assert.Equal("/path?query=value#fragment", result.ToString());
+    [Fact]
+    public void Constructor_WithIpv6Host_ShouldKeepBrackets()
+    {
+        var creator = new UriCreator("http://[2001:db8::1]:8080/path");
+
+        Assert.StartsWith("[", creator.Host);
+        Assert.EndsWith("]", creator.Host);
+        Assert.Equal(IPAddress.Parse("2001:db8::1"), IPAddress.Parse(creator.Host.Trim('[', ']')));
+        Assert.Equal(8080, creator.Port);
+        Assert.Equal("/path", creator.Path);
+    }
+
+    [Fact]
+    public void Constructor_WithEscapedComponents_ShouldKeepThemInUriForm()
+    {
+        var creator = new UriCreator("http://example.com/a%20b/c%3Fd?x=a%20b#frag%20ment");
+
+        Assert.Equal("/a%20b/c%3Fd", creator.Path);
+        Assert.Equal("a b", creator.Query["x"]);
+        Assert.Equal("frag%20ment", creator.Fragment);
+    }
+
+#if NET
+    [Fact]
+    public void Constructor_WithEscapedSlashInPath_ShouldKeepEscapedSlash()
+    {
+        var creator = new UriCreator("http://example.com/a%20b/c%2Fd");
+
+        Assert.Equal("/a%20b/c%2Fd", creator.Path);
+    }
+#endif
+
+    [Fact]
+    public void Constructor_WithRelativeUriContainingDisallowedCharacters_ShouldEscapePath()
+    {
+        var creator = new UriCreator(new Uri("/a b/中", UriKind.Relative));
+
+        Assert.Equal("/a%20b/%E4%B8%AD", creator.Path);
+    }
+
+    [Theory]
+    [InlineData("?a=1", "", "1", "")]
+    [InlineData("#top", "", null, "top")]
+    [InlineData("page?a=1#top", "page", "1", "top")]
+    public void Constructor_WithRelativeReferenceParts_ShouldSplitComponents(string uri, string expectedPath, string? expectedQueryValue, string expectedFragment)
+    {
+        var creator = new UriCreator(uri);
+
+        Assert.Equal(expectedPath, creator.Path);
+        Assert.Equal(expectedQueryValue, creator.Query["a"]);
+        Assert.Equal(expectedFragment, creator.Fragment);
+    }
+
+    [Fact]
+    public void Constructor_WithNetworkPathReference_ShouldParseAuthority()
+    {
+        var creator = new UriCreator("//user@example.com:8080/path?a=1");
+
+        Assert.Equal("", creator.Scheme);
+        Assert.Equal("user", creator.UserName);
+        Assert.Equal("example.com", creator.Host);
+        Assert.Equal(8080, creator.Port);
+        Assert.Equal("/path", creator.Path);
+        Assert.Equal("1", creator.Query["a"]);
+    }
+
+    [Fact]
+    public void Constructor_WithRelativeUriArgument_ShouldResolveAgainstBaseUri()
+    {
+        var creator = new UriCreator(new Uri("http://example.com/a/b"), "../c?x=1#f");
+
+        Assert.Equal("example.com", creator.Host);
+        Assert.Equal("/c", creator.Path);
+        Assert.Equal("1", creator.Query["x"]);
+        Assert.Equal("f", creator.Fragment);
+    }
+
+    [Fact]
+    public void Constructor_WithRelativeBaseAndRelativeUriArgument_ShouldThrowArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => new UriCreator(new Uri("/a/b", UriKind.Relative), "c"));
+    }
+
+    [Fact]
+    public void Constructor_WithNullUri_ShouldThrowArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => new UriCreator((Uri)null!));
+    }
+
+    [Fact]
+    public void Constructor_WithUri_ShouldNotShareStateBetweenInstances()
+    {
+        var uri = new Uri("http://example.com/path?a=1");
+        var first = new UriCreator(uri);
+        var second = new UriCreator(uri);
+
+        first.Query["a"] = "2";
+        first.Path = "/changed";
+
+        Assert.Equal("1", second.Query["a"]);
+        Assert.Equal("/path", second.Path);
     }
 
     [Fact]
@@ -186,188 +372,160 @@ public class UriCreatorTests
     }
 
     [Fact]
-    public void ToString_ShouldReturnBuiltUriString()
+    public void Host_SetWithBareIpv6_ShouldAddBrackets()
     {
-        var creator = new UriCreator("http", "example.com", 8080, "/path")
+        var creator = new UriCreator("http", "example.com")
         {
-            Query =
-            {
-                ["query"] = "value",
-            },
-            Fragment = "#fragment",
+            Host = "2001:db8::1",
         };
 
-        Assert.Equal("http://example.com:8080/path?query=value#fragment", creator.ToString());
-    }
-
-    [Fact]
-    public void Constructor_WithMinimalMagnetUriString_ShouldParseComponentsCorrectly()
-    {
-        const string infoHash = "urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a";
-        var creator = new UriCreator($"magnet:?xt={infoHash}");
-
-        Assert.Equal("magnet", creator.Scheme);
-        Assert.Equal("", creator.Host);
+        Assert.Equal("[2001:db8::1]", creator.Host);
         Assert.Equal(-1, creator.Port);
-        Assert.Equal("", creator.Path);
-        Assert.Equal(infoHash, creator.Query["xt"]);
-        Assert.Equal("", creator.Fragment);
     }
 
-    [Fact]
-    public void Constructor_WithFullMagnetUriString_ShouldParseAllParametersCorrectly()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Host_SetToNullOrEmpty_ShouldClearHost(string? host)
     {
-        const string magnet =
-            "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a" +
-            "&dn=Ubuntu+24.04%20%E4%B8%AD%E6%96%87" +
-            "&xl=1048576" +
-            "&tr=http%3A%2F%2Ftracker1.example.com%3A6969%2Fannounce" +
-            "&tr=udp%3A%2F%2Ftracker2.example.com%3A80%2Fannounce" +
-            "&ws=https%3A%2F%2Fmirror.example.com%2Fubuntu.iso";
+        var creator = new UriCreator("http://example.com:8080/");
 
-        var creator = new UriCreator(magnet);
+        creator.Host = host;
 
-        Assert.Equal("magnet", creator.Scheme);
         Assert.Equal("", creator.Host);
-        Assert.Equal(-1, creator.Port);
-        Assert.Equal("", creator.Path);
-        Assert.Equal("urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a", creator.Query["xt"]);
-        Assert.Equal("Ubuntu 24.04 中文", creator.Query["dn"]);
-        Assert.Equal("1048576", creator.Query["xl"]);
-        Assert.Equal(
-            ["http://tracker1.example.com:6969/announce", "udp://tracker2.example.com:80/announce"],
-            creator.Query.GetValues("tr"));
-        Assert.Equal("https://mirror.example.com/ubuntu.iso", creator.Query["ws"]);
+        Assert.Equal(8080, creator.Port);
+    }
+
+    [Theory]
+    [InlineData("HTTPS", "https")]
+    [InlineData("Magnet", "magnet")]
+    [InlineData("svn+ssh", "svn+ssh")]
+    [InlineData("", "")]
+    public void Scheme_SetValidValue_ShouldStoreLowercaseScheme(string scheme, string expected)
+    {
+        var creator = new UriCreator("http", "example.com", "/")
+        {
+            Scheme = scheme,
+        };
+
+        Assert.Equal(expected, creator.Scheme);
+    }
+
+    [Theory]
+    [InlineData("http:")]
+    [InlineData("1http")]
+    [InlineData("ht tp")]
+    [InlineData("-http")]
+    public void Scheme_SetInvalidValue_ShouldThrowArgumentException(string scheme)
+    {
+        var creator = new UriCreator("http", "example.com", "/");
+
+        Assert.Throws<ArgumentException>(() => creator.Scheme = scheme);
+        Assert.Equal("http", creator.Scheme);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(65535)]
+    public void Port_SetValidValue_ShouldUpdatePort(int port)
+    {
+        var creator = new UriCreator("http", "example.com", "/")
+        {
+            Port = port,
+        };
+
+        Assert.Equal(port, creator.Port);
+    }
+
+    [Theory]
+    [InlineData(-2)]
+    [InlineData(65536)]
+    public void Port_SetOutOfRangeValue_ShouldThrowArgumentOutOfRangeException(int port)
+    {
+        var creator = new UriCreator("http", "example.com", 8080, "/");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => creator.Port = port);
+        Assert.Equal(8080, creator.Port);
+    }
+
+    [Theory]
+    [InlineData("/a b", "/a%20b")]
+    [InlineData("/a%20b", "/a%20b")]
+    [InlineData("/a?b#c", "/a%3Fb%23c")]
+    [InlineData("/路径", "/%E8%B7%AF%E5%BE%84")]
+    [InlineData("/a:b@c/d;e=f", "/a:b@c/d;e=f")]
+    [InlineData("100%", "100%25")]
+    [InlineData("", "")]
+    public void Path_Set_ShouldEscapeDisallowedCharactersAndKeepPercentEncodedOctets(string path, string expected)
+    {
+        var creator = new UriCreator("http", "example.com", "/")
+        {
+            Path = path,
+        };
+
+        Assert.Equal(expected, creator.Path);
+    }
+
+    [Theory]
+    [InlineData("section", "section")]
+    [InlineData("#section", "section")]
+    [InlineData("##section", "%23section")]
+    [InlineData("a b", "a%20b")]
+    [InlineData("a%20b", "a%20b")]
+    [InlineData("/path?query", "/path?query")]
+    [InlineData("", "")]
+    [InlineData("#", "")]
+    public void Fragment_Set_ShouldRemoveOneLeadingHashAndEscapeDisallowedCharacters(string fragment, string expected)
+    {
+        var creator = new UriCreator("http", "example.com", "/")
+        {
+            Fragment = fragment,
+        };
+
+        Assert.Equal(expected, creator.Fragment);
+    }
+
+    [Theory]
+    [InlineData("alice", "alice")]
+    [InlineData("al:ice", "al%3Aice")]
+    [InlineData("al@ice", "al%40ice")]
+    [InlineData("al%40ice", "al%40ice")]
+    [InlineData("a b", "a%20b")]
+    public void UserName_Set_ShouldEscapeDisallowedCharacters(string userName, string expected)
+    {
+        var creator = new UriCreator("http", "example.com", "/")
+        {
+            UserName = userName,
+        };
+
+        Assert.Equal(expected, creator.UserName);
+    }
+
+    [Theory]
+    [InlineData("secret", "secret")]
+    [InlineData("p:ss", "p:ss")]
+    [InlineData("p@ss", "p%40ss")]
+    [InlineData("p/ss", "p%2Fss")]
+    public void Password_Set_ShouldEscapeDisallowedCharacters(string password, string expected)
+    {
+        var creator = new UriCreator("http", "example.com", "/")
+        {
+            Password = password,
+        };
+
+        Assert.Equal(expected, creator.Password);
     }
 
     [Fact]
-    public void Constructor_WithHybridBitTorrentV1AndV2MagnetUri_ShouldPreserveMultipleXtParameters()
+    public void StringProperties_SetToNull_ShouldThrowArgumentNullException()
     {
-        const string xtV1 = "urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a";
-        const string xtV2 = "urn:btmh:1220caf1e1c30e81cb361b9ee167c4aa64228a7db4cfa9ec38b0a294b6286f535011";
-        var creator = new UriCreator($"magnet:?xt={xtV1}&xt={xtV2}&dn=Hybrid+Torrent");
+        var creator = new UriCreator("http", "example.com", "/");
 
-        Assert.Equal("magnet", creator.Scheme);
-        Assert.Equal([xtV1, xtV2], creator.Query.GetValues("xt"));
-        Assert.Equal("Hybrid Torrent", creator.Query["dn"]);
-    }
-
-    [Fact]
-    public void Constructor_WithMagnetUriObjectAndFragment_ShouldParseCorrectly()
-    {
-        var uri = new Uri("magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=Sample#details");
-        var creator = new UriCreator(uri);
-
-        Assert.Equal("magnet", creator.Scheme);
-        Assert.Equal("", creator.Host);
-        Assert.Equal("", creator.Path);
-        Assert.Equal("urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a", creator.Query["xt"]);
-        Assert.Equal("Sample", creator.Query["dn"]);
-        Assert.Equal("details", creator.Fragment.TrimStart('#'));
-    }
-
-    [Fact]
-    public void Constructor_WithMagnetSchemeAndEmptyHostAndPath_ShouldNotInjectSlashPath()
-    {
-        var creator = new UriCreator("magnet", "", "");
-
-        Assert.Equal("magnet", creator.Scheme);
-        Assert.Equal("", creator.Host);
-        Assert.Equal(-1, creator.Port);
-        Assert.Equal("", creator.Path);
-    }
-
-    [Fact]
-    public void Build_FromParsedMagnetUri_ShouldPreserveAbsoluteMagnetUriAndRoundTrip()
-    {
-        const string magnet =
-            "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a" +
-            "&dn=Example+File" +
-            "&tr=http%3A%2F%2Ftracker1.example.com%3A6969%2Fannounce";
-
-        var creator = new UriCreator(magnet);
-        var built = creator.Build();
-
-        Assert.True(built.IsAbsoluteUri);
-        Assert.Equal("magnet", built.Scheme);
-        Assert.Equal("", built.Host);
-        Assert.Equal("", built.AbsolutePath);
-
-        var reparsed = new UriCreator(built);
-        Assert.Equal("magnet", reparsed.Scheme);
-        Assert.Equal("urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a", reparsed.Query["xt"]);
-        Assert.Equal("Example File", reparsed.Query["dn"]);
-        Assert.Equal("http://tracker1.example.com:6969/announce", reparsed.Query["tr"]);
-    }
-
-    [Fact]
-    public void Build_AfterModifyingParsedMagnetUri_ShouldPreserveSchemeAndUpdatedQuery()
-    {
-        var creator = new UriCreator("magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&tr=http%3A%2F%2Ftracker1.example.com%2Fannounce")
-            .AddQueryParam("tr", "udp://tracker2.example.com:80/announce")
-            .AddQueryParam("dn", "Updated Name")
-            .Fragment("part1");
-
-        var built = creator.Build();
-
-        Assert.True(built.IsAbsoluteUri);
-        Assert.Equal("magnet", built.Scheme);
-        Assert.Equal("", built.Host);
-        Assert.Equal("", built.AbsolutePath);
-        Assert.Equal("#part1", built.Fragment);
-
-        var reparsed = new UriCreator(built);
-        Assert.Equal("urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a", reparsed.Query["xt"]);
-        Assert.Equal("Updated Name", reparsed.Query["dn"]);
-        Assert.Equal(
-            ["http://tracker1.example.com/announce", "udp://tracker2.example.com:80/announce"],
-            reparsed.Query.GetValues("tr"));
-    }
-
-    [Fact]
-    public void Build_FromScratchWithMagnetScheme_ShouldProduceAbsoluteMagnetUri()
-    {
-        var creator = new UriCreator("magnet", null, null)
-            .AddQueryParam("xt", "urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a")
-            .AddQueryParam("dn", "Ubuntu ISO")
-            .AddQueryParam("tr", "http://tracker1.example.com:6969/announce")
-            .AddQueryParam("tr", "udp://tracker2.example.com:80/announce");
-
-        var built = creator.Build();
-
-        Assert.True(built.IsAbsoluteUri);
-        Assert.Equal("magnet", built.Scheme);
-        Assert.Equal("", built.Host);
-        Assert.Equal("", built.AbsolutePath);
-
-        var reparsed = new UriCreator(built);
-        Assert.Equal("urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a", reparsed.Query["xt"]);
-        Assert.Equal("Ubuntu ISO", reparsed.Query["dn"]);
-        Assert.Equal(
-            ["http://tracker1.example.com:6969/announce", "udp://tracker2.example.com:80/announce"],
-            reparsed.Query.GetValues("tr"));
-    }
-
-    [Fact]
-    public void Build_FromEmptyMagnetSchemeUri_ShouldProduceAbsoluteMagnetUri()
-    {
-        var creator = new UriCreator("magnet:")
-            .AddQueryParam("xt", "urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a");
-
-        var built = creator.Build();
-
-        Assert.True(built.IsAbsoluteUri);
-        Assert.Equal("magnet", built.Scheme);
-        Assert.Equal("", built.Host);
-        Assert.Equal("", built.AbsolutePath);
-    }
-
-    [Fact]
-    public void ToString_WithMagnetUri_ShouldPreserveUnencodedUrnColonsInXt()
-    {
-        const string magnet = "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a";
-        var creator = new UriCreator(magnet);
-
-        Assert.Equal(magnet, creator.ToString());
+        Assert.Throws<ArgumentNullException>(() => creator.Scheme = null!);
+        Assert.Throws<ArgumentNullException>(() => creator.UserName = null!);
+        Assert.Throws<ArgumentNullException>(() => creator.Password = null!);
+        Assert.Throws<ArgumentNullException>(() => creator.Path = null!);
+        Assert.Throws<ArgumentNullException>(() => creator.Fragment = null!);
     }
 }

@@ -53,7 +53,7 @@ public class UriCreatorExtensionsTests
         var creator = new UriCreator("http", "example.com");
         creator.Fragment("section1");
 
-        Assert.Equal("#section1", creator.Fragment);
+        Assert.Equal("section1", creator.Fragment);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class UriCreatorExtensionsTests
         Assert.Equal(443, creator.Port);
         Assert.Equal("admin", creator.UserName);
         Assert.Equal("/dashboard", creator.Path);
-        Assert.Equal("#settings", creator.Fragment);
+        Assert.Equal("settings", creator.Fragment);
         Assert.Equal("dark", creator.Query["theme"]);
     }
 }

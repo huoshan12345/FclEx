@@ -17,7 +17,7 @@ public class AddQueryParamTests
         var request = HttpRequest.Get("http://localhost")
             .AddQueryParam("pa=th", "in=dex");
 
-        Assert.Equal("http://localhost/?pa%3dth=in%3ddex", request.GetUri().AbsoluteUri);
+        Assert.Equal("http://localhost/?pa%3Dth=in%3Ddex", request.GetUri().AbsoluteUri);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class AddQueryParamTests
         ]);
 
         Assert.Same(request, result);
-        Assert.Equal("http://localhost/?name=alice&city=st+john%27s", request.GetUri().AbsoluteUri);
+        Assert.Equal("http://localhost/?name=alice&city=st%20john's", request.GetUri().AbsoluteUri);
     }
 
     [Fact]

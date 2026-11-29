@@ -274,7 +274,7 @@ public class UriParamsTests
         Assert.Equal("value#hash", uriParams["key#hash"]);
         Assert.Equal("value%percent", uriParams["key%percent"]);
 
-        Assert.Equal("key+with+spaces=value+with+spaces&key%26equals=value%3dequals&key%2bplus=value%2bplus&key%2fslash=value%2fslash&key%3fquestion=value%3fquestion&key%23hash=value%23hash&key%25percent=value%25percent", uriParams.ToString());
+        Assert.Equal("key%20with%20spaces=value%20with%20spaces&key%26equals=value%3Dequals&key%2Bplus=value%2Bplus&key/slash=value/slash&key?question=value?question&key%23hash=value%23hash&key%25percent=value%25percent", uriParams.ToString());
 
     }
 
@@ -298,7 +298,7 @@ public class UriParamsTests
         Assert.Equal("value#hash", uriParams["key#hash"]);
         Assert.Equal("value%percent", uriParams["key%percent"]);
 
-        Assert.Equal("key+with+spaces=value+with+spaces&key%26equals=value%3dequals&key%2bplus=value%2bplus&key%2fslash=value%2fslash&key%3fquestion=value%3fquestion&key%23hash=value%23hash&key%25percent=value%25percent", uriParams.ToString());
+        Assert.Equal("key%20with%20spaces=value%20with%20spaces&key%26equals=value%3Dequals&key%2Bplus=value%2Bplus&key/slash=value/slash&key?question=value?question&key%23hash=value%23hash&key%25percent=value%25percent", uriParams.ToString());
     }
 
 
