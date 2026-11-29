@@ -350,4 +350,39 @@ public partial class FileInfoExtensionsTests
 
         Cleanup(source, destination);
     }
+
+    [Theory]
+    [InlineData("report.pdf", "_v2", "report_v2.pdf")]
+    [InlineData("archive.tar.gz", "_backup", "archive.tar_backup.gz")]
+    [InlineData("README", "_old", "README_old")]
+    [InlineData(".gitignore", "custom", "custom.gitignore")]
+    public void InsertBeforeExtension_InsertsTextBeforeLastExtension(string fileName, string insert, string expectedFileName)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dir.with.dots");
+        var file = new FileInfo(Path.Combine(dir, fileName));
+
+        var actual = file.InsertBeforeExtension(insert);
+
+        Assert.NotSame(file, actual);
+        Assert.Equal(Path.Combine(dir, expectedFileName), actual.FullName);
+    }
+
+    [Fact]
+    public void InsertBeforeExtension_WhenInsertIsEmpty_ReturnsSameInstance()
+    {
+        var file = new FileInfo(Path.Combine(Path.GetTempPath(), "report.pdf"));
+
+        var actual = file.InsertBeforeExtension("");
+
+        Assert.Same(file, actual);
+    }
+
+    [Fact]
+    public void InsertBeforeExtension_WhenArgumentsAreNull_ThrowsArgumentNullException()
+    {
+        var file = new FileInfo(Path.Combine(Path.GetTempPath(), "report.pdf"));
+
+        Assert.Throws<ArgumentNullException>(() => ((FileInfo)null!).InsertBeforeExtension("_v2"));
+        Assert.Throws<ArgumentNullException>(() => file.InsertBeforeExtension(null!));
+    }
 }

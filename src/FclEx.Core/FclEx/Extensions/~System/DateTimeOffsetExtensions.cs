@@ -12,6 +12,9 @@ public static class DateTimeOffsetExtensions
         public static DateTimeOffset UnixEpoch => UnixEpoch;
 #endif
 
+        /// <summary>
+        /// Gets the current date and time in China Standard Time (UTC+08:00).
+        /// </summary>
         public static DateTimeOffset ChinaNow => DateTimeOffset.UtcNow.ToOffset(ChinaStandardTimeOffset);
     }
 

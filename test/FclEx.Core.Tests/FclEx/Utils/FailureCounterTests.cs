@@ -75,6 +75,23 @@ public class FailureCounterTests
         Assert.Equal(1, counter.RecordFailure("at"));
     }
 
+    [Fact]
+    public void PopExhausted_WhenNoKeyReachesLimit_LeavesCounterUnchanged()
+    {
+        var counter = new FailureCounter(new Dictionary<string, int> { ["a"] = 1, ["b"] = 2 });
+
+        Assert.Empty(counter.PopExhausted(3));
+        Assert.Equal(2, counter.Count);
+        Assert.Equal(1, counter.GetCount("a"));
+        Assert.Equal(2, counter.GetCount("b"));
+    }
+
+    [Fact]
+    public void ToString_WhenEmpty_ReturnsEmptyJsonObject()
+    {
+        Assert.Equal("{}", new FailureCounter().ToString());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

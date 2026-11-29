@@ -12,4 +12,15 @@ public class DateTimeOffsetExtensionsTests
         Assert.Equal(TimeSpan.FromHours(8), result.Offset);
         Assert.Equal(instant.UtcDateTime, result.UtcDateTime);
     }
+
+    [Fact]
+    public void ChinaNow_ReturnsCurrentInstantInUtcPlusEight()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var actual = DateTimeOffset.ChinaNow;
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.Equal(TimeSpan.FromHours(8), actual.Offset);
+        Assert.InRange(actual.UtcDateTime, before.UtcDateTime, after.UtcDateTime);
+    }
 }

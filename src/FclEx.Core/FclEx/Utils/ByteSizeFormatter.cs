@@ -1,15 +1,23 @@
-﻿namespace FclEx.Utils;
+namespace FclEx.Utils;
 
+/// <summary>
+/// Formats byte counts into human-readable binary-unit strings.
+/// </summary>
 public static class ByteSizeFormatter
 {
     private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
 
     /// <summary>
-    /// Converts a byte count to a human-readable string, e.g. 244.32MB.
+    /// Converts a byte count to a human-readable string using base-1024 units (<c>B</c> through <c>EB</c>), such as <c>244.32MB</c>.
     /// </summary>
-    /// <param name="bytes">The number of bytes.</param>
-    /// <param name="decimals">The number of decimal places to keep.</param>
-    /// <param name="withSpace">Whether to insert a space between the number and the unit.</param>
+    /// <param name="bytes">The signed byte count. Negative values retain a leading <c>-</c> sign, including <see cref="long.MinValue"/>.</param>
+    /// <param name="decimals">The number of decimal places for values formatted in <c>KB</c> or larger units. Values in bytes (<c>B</c>) are always formatted without decimals.</param>
+    /// <param name="withSpace"><see langword="true"/> to insert a space between the number and the unit; otherwise, <see langword="false"/>.</param>
+    /// <returns>A culture-invariant formatted size string.</returns>
+    /// <remarks>
+    /// Formatting uses <see cref="CultureInfo.InvariantCulture"/>. When rounding away from zero reaches 1024 in the current unit, the value carries into the next larger unit up to <c>EB</c>.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="decimals"/> is less than 0.</exception>
     public static string ToReadableSize(long bytes, int decimals = 2, bool withSpace = false)
     {
         if (decimals < 0)

@@ -418,6 +418,16 @@ public static class FileInfoExtensions
         File.WriteAllText(file.FullName, content, encoding ?? Encoding.UTF8);
     }
 
+    /// <summary>
+    /// Returns a <see cref="FileInfo"/> whose path has <paramref name="insert"/> inserted immediately before the file extension.
+    /// </summary>
+    /// <param name="file">The source file descriptor. The underlying file on disk is not modified.</param>
+    /// <param name="insert">The text to insert before the extension, or before the end of the path when the file has no extension.</param>
+    /// <returns>
+    /// The original <paramref name="file"/> instance when <paramref name="insert"/> is empty;
+    /// otherwise, a new <see cref="FileInfo"/> for the resulting path.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="file"/> or <paramref name="insert"/> is <see langword="null"/>.</exception>
     public static FileInfo InsertBeforeExtension(this FileInfo file, string insert)
     {
         Check.NotNull(file);

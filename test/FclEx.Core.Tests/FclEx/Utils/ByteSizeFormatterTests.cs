@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace FclEx.Utils;
 
@@ -48,6 +48,7 @@ public class ByteSizeFormatterTests
     [InlineData(1024L, false, "1.00KB")]
     [InlineData(1024L, true, "1.00 KB")]
     [InlineData(1023L, true, "1023 B")]
+    [InlineData(0L, true, "0 B")]
     [InlineData(256189235L, true, "244.32 MB")]
     public void WithSpace_ControlsSeparatorBetweenNumberAndUnit(long bytes, bool withSpace, string expected)
     {
@@ -70,6 +71,7 @@ public class ByteSizeFormatterTests
     [InlineData(1048064L, 0, "1MB")]         // 1023.5KB rounds to 1024KB, should carry to MB
     [InlineData(1048575L, 3, "1023.999KB")]  // enough precision, no carry needed
     [InlineData(1073741823L, 2, "1.00GB")]   // 1023.999MB -> 1.00GB
+    [InlineData(-1048575L, 2, "-1.00MB")]    // -1023.999KB -> -1.00MB
     public void RoundingUpTo1024_CarriesToNextUnit(long bytes, int decimals, string expected)
     {
         Assert.Equal(expected, ByteSizeFormatter.ToReadableSize(bytes, decimals));

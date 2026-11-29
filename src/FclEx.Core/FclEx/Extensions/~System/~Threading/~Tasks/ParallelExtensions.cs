@@ -1,10 +1,28 @@
-﻿namespace FclEx.Extensions;
+namespace FclEx.Extensions;
 
+/// <summary>
+/// Compatibility extensions for <see cref="Parallel"/> on target frameworks prior to .NET 6.
+/// </summary>
 public static class ParallelExtensions
 {
     extension(Parallel)
     {
 #if !NET5_0_OR_GREATER
+        /// <summary>
+        /// Executes an asynchronous <c>for each</c> operation on an <see cref="IEnumerable{T}"/> in which iterations may run in parallel.
+        /// </summary>
+        /// <typeparam name="TSource">The type of the elements in <paramref name="source"/>.</typeparam>
+        /// <param name="source">The enumerable data source.</param>
+        /// <param name="parallelOptions">Configures maximum degree of parallelism, cancellation token, and task scheduler.</param>
+        /// <param name="body">The asynchronous delegate invoked once per element with a linked cancellation token.</param>
+        /// <returns>A task that completes when all iterations have finished, canceled, or faulted.</returns>
+        /// <remarks>
+        /// Backfills .NET 6's <c>Parallel.ForEachAsync</c> on older target frameworks.
+        /// When <see cref="ParallelOptions.MaxDegreeOfParallelism"/> is -1, <see cref="Environment.ProcessorCount"/> is used.
+        /// If any iteration throws an unhandled exception, remaining workers are signaled to cancel via the token passed to <paramref name="body"/>.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="source"/>, <paramref name="parallelOptions"/>, or <paramref name="body"/> is <see langword="null"/>.</exception>
+        /// <exception cref="OperationCanceledException">The operation was canceled through <see cref="ParallelOptions.CancellationToken"/>.</exception>
         public static async Task ForEachAsync<TSource>(
             IEnumerable<TSource> source,
             ParallelOptions parallelOptions,
@@ -66,6 +84,16 @@ public static class ParallelExtensions
             externalToken.ThrowIfCancellationRequested();
         }
 
+        /// <summary>
+        /// Executes an asynchronous <c>for each</c> operation on an <see cref="IEnumerable{T}"/> in which iterations may run in parallel.
+        /// </summary>
+        /// <typeparam name="TSource">The type of the elements in <paramref name="source"/>.</typeparam>
+        /// <param name="source">The enumerable data source.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used to cancel the operation.</param>
+        /// <param name="body">The asynchronous delegate invoked once per element with a linked cancellation token.</param>
+        /// <returns>A task that completes when all iterations have finished, canceled, or faulted.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="body"/> is <see langword="null"/>.</exception>
+        /// <exception cref="OperationCanceledException">The operation was canceled through <paramref name="cancellationToken"/>.</exception>
         public static Task ForEachAsync<TSource>(
             IEnumerable<TSource> source,
             CancellationToken cancellationToken,
@@ -74,6 +102,14 @@ public static class ParallelExtensions
             return Parallel.ForEachAsync(source, new ParallelOptions { CancellationToken = cancellationToken }, body);
         }
 
+        /// <summary>
+        /// Executes an asynchronous <c>for each</c> operation on an <see cref="IEnumerable{T}"/> in which iterations may run in parallel.
+        /// </summary>
+        /// <typeparam name="TSource">The type of the elements in <paramref name="source"/>.</typeparam>
+        /// <param name="source">The enumerable data source.</param>
+        /// <param name="body">The asynchronous delegate invoked once per element with a linked cancellation token.</param>
+        /// <returns>A task that completes when all iterations have finished or faulted.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="body"/> is <see langword="null"/>.</exception>
         public static Task ForEachAsync<TSource>(
             IEnumerable<TSource> source,
             Func<TSource, CancellationToken, ValueTask> body)
