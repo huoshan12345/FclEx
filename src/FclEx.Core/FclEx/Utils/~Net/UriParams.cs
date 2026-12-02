@@ -5,7 +5,7 @@ namespace FclEx.Utils;
 /// </summary>
 /// <remarks>
 /// UriParams specializes the NameValues base class to handle URL query string parameters.
-/// It properly encodes parameter names and values according to URL encoding rules when rendering.<br/>
+/// It percent-encodes parameter names and values according to RFC 3986 when rendering.<br/>
 /// Unlike the base collection, UriParams uses case-sensitive string comparison (StringComparer.Ordinal)
 /// by default, as URL query parameters are typically case-sensitive.<br/>
 /// This class implements IRenderable to efficiently build query strings without unnecessary
@@ -16,7 +16,7 @@ public sealed class UriParams() : NameValues<UriParams>(StringComparer.Ordinal),
     /// <summary>
     /// Returns the URL-encoded query string representation of the parameters.
     /// </summary>
-    /// <returns>A properly URL-encoded query string without the leading '?' character.</returns>
+    /// <returns>The percent-encoded query string without the leading '?' character, as produced by <see cref="Render(StringBuilder)"/>.</returns>
     public override string ToString()
     {
         return this.RenderToString();
@@ -28,7 +28,9 @@ public sealed class UriParams() : NameValues<UriParams>(StringComparer.Ordinal),
     /// <param name="builder">The StringBuilder to append the encoded query parameters to.</param>
     /// <remarks>
     /// Parameters are rendered in key=value format, joined with '&amp;' characters.
-    /// Both keys and values are properly URL-encoded using HttpUtility.UrlEncode.
+    /// Keys and values are percent-encoded with <see cref="UriComponentEncoder"/> using <see cref="UriComponentKind.QueryParameter"/>:
+    /// characters that RFC 3986 allows in a query, such as ':', '/', '?', and '@', stay literal; '&amp;', '=', '+', ';', '#', '%', spaces,
+    /// and non-ASCII characters are encoded with uppercase hexadecimal digits, and a space becomes %20.
     /// Empty keys render as a bare encoded value, while empty values render as the encoded key followed by '='.
     /// This intentionally follows <see cref="HttpUtility.ParseQueryString(string)"/>'s specialized collection behavior,
     /// even though parsing the rendered text does not preserve an empty key.
@@ -40,13 +42,13 @@ public sealed class UriParams() : NameValues<UriParams>(StringComparer.Ordinal),
             // see https://source.dot.net/#System.Web.HttpUtility/System/Web/HttpUtility.cs,e8f7afaff17514d9,references
             if (key.IsNotEmpty())
             {
-                builder.Append(HttpUtility.UrlEncode(key));
+                UriComponentEncoder.Encode(builder, key, UriComponentKind.QueryParameter);
                 builder.Append('=');
             }
 
             if (value.IsNotEmpty())
             {
-                builder.Append(HttpUtility.UrlEncode(value));
+                UriComponentEncoder.Encode(builder, value, UriComponentKind.QueryParameter);
             }
 
             if (isLast == false)

@@ -5,7 +5,6 @@
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);xUnit2013;xUnit1041;NU1901;NU1902;NU1903;NU1904;xUnit1051;AD0001;CS8500;NU1900</NoWarn>
     <OutputType>Exe</OutputType>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>

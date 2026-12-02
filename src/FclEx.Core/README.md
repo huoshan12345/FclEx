@@ -182,6 +182,24 @@ the existing specific check and trim methods, which previously threw `NullRefere
 The string overloads reject a null `open` with `ArgumentNullException` and empty delimiters
 with `ArgumentException`. The existing specific methods delegate to these general methods.
 
+### URI building and component encoding
+
+Use `UriCreator` to parse, edit, and assemble absolute or relative URIs by component. `Scheme`, `UserName`, `Password`, `Host`, `Path`, and `Fragment` store text in URI form: assigning them percent-encodes characters that RFC 3986 disallows in that component while preserving existing percent-encoded octets. `Query` (`UriParams`) stores decoded key-value pairs (supporting duplicate keys) and encodes them during rendering. `Build()` emits the authority (`//userinfo@host:port`) only when `Host` is non-empty, so authority-less URIs such as `magnet:?xt=...`, `mailto:...`, and `urn:...` keep their empty or opaque path without inserting a leading `/`. `ToString()` returns the escaped URI form (`AbsoluteUri` for absolute URIs, `OriginalString` for relative references).
+
+```csharp
+using FclEx.Utils;
+
+var magnet = new UriCreator("magnet", null, null)
+    .AddQueryParam("xt", "urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a")
+    .AddQueryParam("dn", "Ubuntu 24.04")
+    .AddQueryParam("tr", "udp://tracker.example.com:80/announce");
+
+string uriText = magnet.ToString();
+// magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=Ubuntu%2024.04&tr=udp://tracker.example.com:80/announce
+```
+
+Use `UriComponentEncoder` directly when percent-encoding standalone URI components according to RFC 3986 (`UriComponentKind.UserName`, `Password`, `PathSegment`, `Path`, `Query`, `QueryParameter`, or `Fragment`). `Encode` treats `%` as data and encodes it as `%25`, while `EscapeDisallowed` preserves existing `%HH` sequences so it is idempotent on already-escaped URI text. Both encode spaces as `%20` and emit uppercase UTF-8 hex octets.
+
 ### Runtime storage helpers
 
 `FieldInfos` and `PropertyInfos.JsonTypeInfoResolver.Empty` cache descriptors for runtime internals.

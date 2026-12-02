@@ -52,7 +52,7 @@ public class SlackTestsFixture : CoreTestsFixture
     public static void DeleteMessage(SlackMessage message) => Messages.Add(message);
     public static void DeleteMessage(string channel, string ts, string text) => DeleteMessage(new SlackMessage(channel, ts, text));
     public static void DeleteMessage(PostMessageResponse response)
-        => DeleteMessage(new SlackMessage(response.Channel, response.Ts, response.Message.Text));
+        => DeleteMessage(new SlackMessage(response.Channel, response.Ts, response.Message?.Text ?? ""));
 
     private static async Task DeleteMessagesAsync()
     {

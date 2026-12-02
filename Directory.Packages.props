@@ -4,7 +4,7 @@
     <TargetFrameworkVersion>$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)', 2))</TargetFrameworkVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="AngleSharp" Version="1.10.5" />
+    <PackageVersion Include="AngleSharp" Version="1.11.0" />
     <PackageVersion Include="AspectCore.Extensions.DependencyInjection" Version="3.0.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
@@ -21,7 +21,6 @@
     <PackageVersion Include="Microsoft.Bcl.HashCode" Version="6.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
@@ -33,12 +32,12 @@
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
-    <PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
+    <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="Serilog.Sinks.XUnit3" Version="2.1.2" />
-    <PackageVersion Include="SlackNet.AspNetCore" Version="0.20.0" />
+    <PackageVersion Include="SlackNet.AspNetCore" Version="0.20.1" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
     <PackageVersion Include="StandardSocketsHttpHandler" Version="2.2.0.10" />
     <PackageVersion Include="System.Collections.Immutable" Version="11.0.0" />
@@ -63,6 +62,7 @@
     Apply the version split to the dependency family so logging and caching stay aligned.
   -->
   <ItemGroup Condition="$([MSBuild]::VersionLessThan($(TargetFrameworkVersion), 11.0))">
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="[7.1.2, 8.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="[10.0.15, 11.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="[10.0.15, 11.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="[10.0.15, 11.0.0)" />
@@ -78,6 +78,7 @@
     <PackageVersion Include="Volo.Abp.Core" Version="[10.7.1, 11.0.0)" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::VersionGreaterThanOrEquals($(TargetFrameworkVersion), 11.0))">
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />

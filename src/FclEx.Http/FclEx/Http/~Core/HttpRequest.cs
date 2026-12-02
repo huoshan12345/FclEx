@@ -198,7 +198,8 @@ public partial class HttpRequest
     }
 
     /// <summary>
-    /// URI fragment used when rebuilding the request URI.
+    /// URI fragment without the leading '#', in URI form, used when rebuilding the request URI.
+    /// The setter removes one leading '#' and percent-encodes characters that a fragment does not allow.
     /// </summary>
     public string Fragment
     {
@@ -216,7 +217,8 @@ public partial class HttpRequest
     }
 
     /// <summary>
-    /// User name part of the URI user info.
+    /// User name part of the URI user info, in URI form.
+    /// The setter percent-encodes characters that a user name does not allow, such as ':' and '@'.
     /// It is also used as Basic authentication input when no Authorization header is set.
     /// </summary>
     public string UserName
@@ -226,7 +228,8 @@ public partial class HttpRequest
     }
 
     /// <summary>
-    /// Password part of the URI user info.
+    /// Password part of the URI user info, in URI form.
+    /// The setter percent-encodes characters that a password does not allow, such as '@'.
     /// It is also used as Basic authentication input when no Authorization header is set and <see cref="UserName"/> is present.
     /// </summary>
     public string Password
@@ -236,7 +239,8 @@ public partial class HttpRequest
     }
 
     /// <summary>
-    /// URI path used when rebuilding the request URI.
+    /// URI path, in URI form, used when rebuilding the request URI.
+    /// The setter percent-encodes characters that a path does not allow, such as spaces, '?', and '#', and keeps existing percent-encoded octets.
     /// </summary>
     public string Path
     {
@@ -245,7 +249,8 @@ public partial class HttpRequest
     }
 
     /// <summary>
-    /// URI port used when rebuilding the request URI.
+    /// URI port used when rebuilding the request URI, or -1 when no port is written.
+    /// For an absolute request URI without an explicit port, this is the scheme's default port, such as 80 for http.
     /// </summary>
     public int Port
     {
@@ -264,7 +269,7 @@ public partial class HttpRequest
 
     /// <summary>
     /// Creates a request model from a URI and HTTP method.
-    /// The URI is stored through a mutable URI builder so properties such as <see cref="Query"/>, <see cref="Path"/>, and <see cref="Fragment"/> can be changed before sending.
+    /// The URI is split into editable components so properties such as <see cref="Query"/>, <see cref="Path"/>, and <see cref="Fragment"/> can be changed before sending.
     /// </summary>
     /// <param name="uri">Absolute or relative URI used as the initial request URI.</param>
     /// <param name="method">HTTP method used for the outgoing request.</param>
