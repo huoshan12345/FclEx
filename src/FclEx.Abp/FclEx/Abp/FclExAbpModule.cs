@@ -17,11 +17,11 @@ public class FclExAbpModule : AbpModule
         // to fix https://github.com/abpframework/abp/issues/23755
         // and disable abp telemetry
         context.Services
-            .Remove(m => m.ServiceType == typeof(ITelemetryActivityEventBuilder))
-            .Remove(m => m.ServiceType == typeof(TelemetryActivityEventBuilder))
+            .RemoveAll(m => m.ServiceType == typeof(ITelemetryActivityEventBuilder))
+            .RemoveAll(m => m.ServiceType == typeof(TelemetryActivityEventBuilder))
             .AddSingleton<ITelemetryActivityEventBuilder, NullTelemetryActivityEventBuilder>()
-            .Remove(m => m.ServiceType == typeof(ITelemetryService))
-            .Remove(m => m.ServiceType == typeof(TelemetryService))
+            .RemoveAll(m => m.ServiceType == typeof(ITelemetryService))
+            .RemoveAll(m => m.ServiceType == typeof(TelemetryService))
             .AddSingleton<ITelemetryService, NullTelemetryService>();
 
         context.Services.AddFclExCaching();

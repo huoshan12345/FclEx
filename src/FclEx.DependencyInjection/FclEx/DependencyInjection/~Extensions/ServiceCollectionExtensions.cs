@@ -65,18 +65,29 @@ public static partial class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection Replace<TService>(this IServiceCollection services, TService implementationInstance)
-        where TService : class
+    /// <summary>
+    /// Removes all <see cref="ServiceDescriptor"/> entries in <paramref name="services"/> that match
+    /// <paramref name="match"/>.
+    /// </summary>
+    /// <param name="services">The service collection to modify.</param>
+    /// <param name="match">A predicate that identifies the service descriptors to remove.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> or <paramref name="match"/> is <see langword="null"/>.
+    /// </exception>
+    public static IServiceCollection RemoveAll(this IServiceCollection services, Predicate<ServiceDescriptor> match)
     {
-        ListExtensions.Remove(services, m => m.ServiceType == typeof(TService));
-        services.AddSingleton<TService>(implementationInstance);
-        return services;
-    }
+        Check.NotNull(services);
+        Check.NotNull(match);
 
-    public static IServiceCollection Remove(this IServiceCollection services, Func<ServiceDescriptor, bool> condition)
-    {
-        var toRemove = services.Where(condition).ToArray();
-        toRemove.ForEach(m => services.Remove(m));
+        for (var i = services.Count - 1; i >= 0; i--)
+        {
+            if (match(services[i]))
+            {
+                services.RemoveAt(i);
+            }
+        }
+
         return services;
     }
 
