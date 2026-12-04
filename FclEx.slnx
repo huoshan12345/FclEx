@@ -71,6 +71,7 @@
     <Project Path="test/FclEx.Core.Tests/FclEx.Core.Tests.csproj" />
     <Project Path="test/FclEx.DatabaseTesting/FclEx.DatabaseTesting.csproj" />
     <Project Path="test/FclEx.Dapper.Tests/FclEx.Dapper.Tests.csproj" />
+    <Project Path="test/FclEx.DependencyInjection.Tests/FclEx.DependencyInjection.Tests.csproj" />
     <Project Path="test/FclEx.Http.Tests/FclEx.Http.Tests.csproj" />
     <Project Path="test/FclEx.Kafka.Tests/FclEx.Kafka.Tests.csproj" />
     <Project Path="test/FclEx.NewRelic.Tests/FclEx.NewRelic.Tests.csproj" />
