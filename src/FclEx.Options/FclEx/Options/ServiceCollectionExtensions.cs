@@ -72,11 +72,54 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection Configure<TOptions, TService>(this IServiceCollection services, Action<TOptions, TService> configureOptions)
+    /// <summary>
+    /// Registers an action used to configure the default <typeparamref name="TOptions"/> instance using a resolved
+    /// <typeparamref name="TService"/> dependency.
+    /// </summary>
+    /// <typeparam name="TOptions">The options type being configured.</typeparam>
+    /// <typeparam name="TService">The service dependency type resolved from DI.</typeparam>
+    /// <param name="services">The service collection to modify.</param>
+    /// <param name="configureOptions">The action used to configure the options instance.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> or <paramref name="configureOptions"/> is <see langword="null"/>.
+    /// </exception>
+    public static IServiceCollection Configure<TOptions, TService>(
+        this IServiceCollection services,
+        Action<TOptions, TService> configureOptions)
         where TOptions : class
         where TService : class
     {
-        services.AddOptions<TOptions>()
+        return services.Configure(Microsoft.Extensions.Options.Options.DefaultName, configureOptions);
+    }
+
+    /// <summary>
+    /// Registers an action used to configure the named <typeparamref name="TOptions"/> instance using a resolved
+    /// <typeparamref name="TService"/> dependency.
+    /// </summary>
+    /// <typeparam name="TOptions">The options type being configured.</typeparam>
+    /// <typeparam name="TService">The service dependency type resolved from DI.</typeparam>
+    /// <param name="services">The service collection to modify.</param>
+    /// <param name="name">
+    /// The name of the options instance being configured. When <see langword="null"/>, configures the default options
+    /// instance (<see cref="Microsoft.Extensions.Options.Options.DefaultName"/>).
+    /// </param>
+    /// <param name="configureOptions">The action used to configure the options instance.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> or <paramref name="configureOptions"/> is <see langword="null"/>.
+    /// </exception>
+    public static IServiceCollection Configure<TOptions, TService>(
+        this IServiceCollection services,
+        string? name,
+        Action<TOptions, TService> configureOptions)
+        where TOptions : class
+        where TService : class
+    {
+        Check.NotNull(services);
+        Check.NotNull(configureOptions);
+
+        services.AddOptions<TOptions>(name)
             .Configure(configureOptions);
         return services;
     }

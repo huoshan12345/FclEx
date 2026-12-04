@@ -12,6 +12,7 @@
     <PackageReference Include="StandardSocketsHttpHandler" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\FclEx.DependencyInjection\FclEx.DependencyInjection.csproj" />
     <ProjectReference Include="..\FclEx.Logging\FclEx.Logging.csproj" />
     <ProjectReference Include="..\FclEx.SourceGenerator\FclEx.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
