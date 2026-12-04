@@ -14,7 +14,7 @@ internal sealed class PatchedJsonOptionsExtension : IEasyCachingOptionsExtension
     public void AddServices(IServiceCollection services)
     {
         services.AddOptions();
-        services.AddOptionsInstance<JsonSerializerOptions>(JsonHelper.GetOptions());
+        services.AddOptionsInstance<JsonSerializerOptions>((_, _) => JsonHelper.GetOptions());
         services.Configure(_name, _configure);
         services.AddSingleton<IEasyCachingSerializer, PatchedJsonSerializer>(x =>
         {

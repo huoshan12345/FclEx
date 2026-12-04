@@ -89,5 +89,6 @@
     <Project Path="test/FclEx.Configuration.Tests/FclEx.Configuration.Tests.csproj" />
     <Project Path="test/FclEx.EfCore.Tests/FclEx.EfCore.Tests.csproj" />
     <Project Path="test/FclEx.Logging.Tests/FclEx.Logging.Tests.csproj" />
+    <Project Path="test/FclEx.Options.Tests/FclEx.Options.Tests.csproj" />
   </Folder>
 </Solution>
