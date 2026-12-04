@@ -2,66 +2,52 @@ using FclEx.Extensions;
 
 namespace FclEx.DependencyInjection;
 
+/// <summary>
+/// Extension methods for <see cref="IServiceCollection"/>.
+/// </summary>
 public static partial class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Adds a service registration of type <typeparamref name="T"/> implemented by <typeparamref name="TImpl"/> with
+    /// the specified <paramref name="lifetime"/>.
+    /// </summary>
+    /// <typeparam name="T">The service type to register.</typeparam>
+    /// <typeparam name="TImpl">The implementation type.</typeparam>
+    /// <param name="services">The service collection to modify.</param>
+    /// <param name="lifetime">The lifetime of the service.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="lifetime"/> is not a valid <see cref="ServiceLifetime"/> value.</exception>
     public static IServiceCollection Add<T, TImpl>(this IServiceCollection services, ServiceLifetime lifetime)
         where T : class where TImpl : class, T
     {
         Check.NotNull(services);
+        if (lifetime is < ServiceLifetime.Singleton or > ServiceLifetime.Transient)
+            throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, "Invalid service lifetime.");
+
         services.Add(new ServiceDescriptor(typeof(T), typeof(TImpl), lifetime));
         return services;
     }
 
+    /// <summary>
+    /// Registers a service of type <typeparamref name="T"/> implemented by <typeparamref name="TImpl"/> with the
+    /// specified <paramref name="lifetime"/> if <typeparamref name="T"/> is not already registered.
+    /// </summary>
+    /// <typeparam name="T">The service type to register.</typeparam>
+    /// <typeparam name="TImpl">The implementation type.</typeparam>
+    /// <param name="services">The service collection to modify.</param>
+    /// <param name="lifetime">The lifetime of the service.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="lifetime"/> is not a valid <see cref="ServiceLifetime"/> value.</exception>
     public static IServiceCollection TryAdd<T, TImpl>(this IServiceCollection services, ServiceLifetime lifetime)
         where T : class where TImpl : class, T
     {
         Check.NotNull(services);
+        if (lifetime is < ServiceLifetime.Singleton or > ServiceLifetime.Transient)
+            throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, "Invalid service lifetime.");
+
         services.TryAdd(new ServiceDescriptor(typeof(T), typeof(TImpl), lifetime));
-        return services;
-    }
-
-    public static IServiceCollection AddSingletonBy<T, TDependency>(this IServiceCollection services, Func<TDependency, T> func) 
-        where TDependency : notnull
-        where T : class
-    {
-        return services.AddSingleton(s => func(s.GetRequiredService<TDependency>()));
-    }
-
-    public static IServiceCollection TryAddSingletonBy<T, TDependency>(this IServiceCollection services, Func<TDependency, T> func) 
-        where TDependency : notnull
-        where T : class
-    {
-        services.TryAddSingleton(s => func(s.GetRequiredService<TDependency>()));
-        return services;
-    }
-
-    public static IServiceCollection AddScopedBy<T, TDependency>(this IServiceCollection services, Func<TDependency, T> func)
-        where TDependency : notnull
-        where T : class
-    {
-        return services.AddScoped(s => func(s.GetRequiredService<TDependency>()));
-    }
-
-    public static IServiceCollection TryAddScopedBy<T, TDependency>(this IServiceCollection services, Func<TDependency, T> func)
-        where TDependency : notnull
-        where T : class
-    {
-        services.TryAddScoped(s => func(s.GetRequiredService<TDependency>()));
-        return services;
-    }
-
-    public static IServiceCollection AddTransientBy<T, TDependency>(this IServiceCollection services, Func<TDependency, T> func)
-        where TDependency : notnull
-        where T : class
-    {
-        return services.AddTransient(s => func(s.GetRequiredService<TDependency>()));
-    }
-
-    public static IServiceCollection TryAddTransientBy<T, TDependency>(this IServiceCollection services, Func<TDependency, T> func)
-        where TDependency : notnull
-        where T : class
-    {
-        services.TryAddTransient(s => func(s.GetRequiredService<TDependency>()));
         return services;
     }
 
