@@ -37,6 +37,7 @@
     <Project Path="src/FclEx.AspNetCore/FclEx.AspNetCore.csproj" />
     <Project Path="src/FclEx.Caching.Redis/FclEx.Caching.Redis.csproj" />
     <Project Path="src/FclEx.Caching/FclEx.Caching.csproj" />
+    <Project Path="src/FclEx.Configuration.Json/FclEx.Configuration.Json.csproj" />
     <Project Path="src/FclEx.Core/FclEx.Core.csproj" />
     <Project Path="src/FclEx.Dapper/FclEx.Dapper.csproj" />
     <Project Path="src/FclEx.DependencyInjection/FclEx.DependencyInjection.csproj" />

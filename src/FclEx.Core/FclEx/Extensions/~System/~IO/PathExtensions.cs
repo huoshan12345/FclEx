@@ -45,5 +45,23 @@ public static class PathExtensions
             var newName = FileNumberSuffix.Replace(name, 1, v => v.ToInt() + 1, s => s + "_1");
             return newName + ext;
         }
+
+        public static string InsertBeforeExtension(string fileName, string insert)
+        {
+            Check.NotNull(fileName);
+            Check.NotNull(insert);
+
+            if (insert.Length == 0)
+                return fileName;
+
+            var ext = Path.GetExtension(fileName);
+#if NET5_0_OR_GREATER
+            var dir = fileName.AsSpan(0, fileName.Length - ext.Length);
+#else
+            var dir = fileName[..^ext.Length];
+#endif
+            var newPath = string.Concat(dir, insert, ext);
+            return newPath;
+        }
     }
 }
