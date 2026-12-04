@@ -66,6 +66,7 @@
     <Project Path="test/FclEx.AspNetCore.Tests/FclEx.AspNetCore.Tests.csproj" />
     <Project Path="test/FclEx.Caching.Redis.Tests/FclEx.Caching.Redis.Tests.csproj" />
     <Project Path="test/FclEx.Caching.Tests/FclEx.Caching.Tests.csproj" />
+    <Project Path="test/FclEx.Configuration.Json.Tests/FclEx.Configuration.Json.Tests.csproj" />
     <Project Path="test/FclEx.Core.Tests/FclEx.Core.Tests.csproj" />
     <Project Path="test/FclEx.DatabaseTesting/FclEx.DatabaseTesting.csproj" />
     <Project Path="test/FclEx.Dapper.Tests/FclEx.Dapper.Tests.csproj" />
