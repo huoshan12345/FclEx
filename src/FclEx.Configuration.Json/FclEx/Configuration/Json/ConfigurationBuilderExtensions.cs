@@ -19,7 +19,7 @@ public static class ConfigurationBuilderExtensions
     /// <param name="builder">The configuration builder to modify.</param>
     /// <param name="configure">
     /// A delegate that registers replacement sources on a temporary <see cref="IConfigurationBuilder"/>
-    /// initialized with a copy of <paramref name="builder"/>'s properties.
+    /// initialized with a shallow copy of <paramref name="builder"/>'s properties.
     /// </param>
     /// <param name="missingBehavior">
     /// Controls how the operation behaves when <paramref name="builder"/> contains no matching default appsettings sources.
@@ -30,7 +30,7 @@ public static class ConfigurationBuilderExtensions
     /// Matching targets only <see cref="JsonConfigurationSource"/> entries whose <see cref="FileConfigurationSource.Path"/>
     /// is a bare file name (without directory separators) equal to <c>appsettings.json</c> or matching
     /// <c>appsettings.&lt;non-empty&gt;.json</c> (case-insensitive). When multiple matching sources exist, all of them are
-    /// removed and the replacement sources are inserted at the index of the first matched source.
+    /// removed and the replacement sources are inserted starting at the index of the first matched source.
     /// <para>
     /// <paramref name="configure"/> runs before existing sources are removed, so an exception thrown by
     /// <paramref name="configure"/> leaves <paramref name="builder"/> unchanged. Changes made inside
@@ -57,7 +57,7 @@ public static class ConfigurationBuilderExtensions
         Check.NotNull(builder);
         Check.NotNull(configure);
 
-        return ReplaceSources(
+        return ReplaceAppSettingsCore(
             builder,
             static source => source is JsonConfigurationSource { Path: { Length: > 0 } path }
                 && IsDefaultAppSettings(path),
@@ -75,7 +75,7 @@ public static class ConfigurationBuilderExtensions
     /// </param>
     /// <param name="configure">
     /// A delegate that registers replacement sources on a temporary <see cref="IConfigurationBuilder"/>
-    /// initialized with a copy of <paramref name="builder"/>'s properties.
+    /// initialized with a shallow copy of <paramref name="builder"/>'s properties.
     /// </param>
     /// <param name="missingBehavior">
     /// Controls how the operation behaves when <paramref name="builder"/> contains no matching default appsettings sources.
@@ -119,7 +119,7 @@ public static class ConfigurationBuilderExtensions
             throw new ArgumentException("The environment name cannot be white space.", nameof(environmentName));
         Check.NotNull(configure);
 
-        return ReplaceSources(
+        return ReplaceAppSettingsCore(
             builder,
             source => source is JsonConfigurationSource { Path: { Length: > 0 } path }
                 && IsDefaultAppSettings(path, environmentName),
@@ -127,76 +127,24 @@ public static class ConfigurationBuilderExtensions
             missingBehavior);
     }
 
-    private static IConfigurationBuilder ReplaceSources(
+    private static IConfigurationBuilder ReplaceAppSettingsCore(
         IConfigurationBuilder builder,
-        Func<IConfigurationSource, bool> match,
+        Predicate<IConfigurationSource> match,
         Action<IConfigurationBuilder> configure,
         MissingSourceBehavior missingBehavior)
     {
-        if (missingBehavior is < MissingSourceBehavior.Prepend or > MissingSourceBehavior.Throw)
-            throw new ArgumentOutOfRangeException(nameof(missingBehavior), missingBehavior, "Invalid missing source behavior.");
-
-        List<int>? matchedIndices = null;
-        for (var i = 0; i < builder.Sources.Count; i++)
-        {
-            if (match(builder.Sources[i]))
+        return builder.ReplaceSources(
+            match,
+            temp =>
             {
-                matchedIndices ??= [];
-                matchedIndices.Add(i);
-            }
-        }
+                builder.Properties.TryGetValue(FileProviderKey, out var originalFileProvider);
+                builder.Properties.TryGetValue(FileLoadExceptionHandlerKey, out var originalExceptionHandler);
 
-        int insertIndex;
-        if (matchedIndices is null)
-        {
-            switch (missingBehavior)
-            {
-                case MissingSourceBehavior.Prepend:
-                    insertIndex = 0;
-                    break;
-                case MissingSourceBehavior.Append:
-                    insertIndex = builder.Sources.Count;
-                    break;
-                case MissingSourceBehavior.Skip:
-                    return builder;
-                case MissingSourceBehavior.Throw:
-                    throw new InvalidOperationException("No matching default appsettings configuration sources were found.");
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(missingBehavior), missingBehavior, "Invalid missing source behavior.");
-            }
-        }
-        else
-        {
-            insertIndex = matchedIndices[0];
-        }
+                configure(temp);
 
-        var temp = new ConfigurationBuilder();
-        foreach (var (key, value) in builder.Properties)
-        {
-            temp.Properties[key] = value;
-        }
-
-        builder.Properties.TryGetValue(FileProviderKey, out var originalFileProvider);
-        builder.Properties.TryGetValue(FileLoadExceptionHandlerKey, out var originalExceptionHandler);
-
-        configure(temp);
-
-        PropagateChangedFileSettings(temp, originalFileProvider, originalExceptionHandler);
-
-        if (matchedIndices is not null)
-        {
-            for (var i = matchedIndices.Count - 1; i >= 0; i--)
-            {
-                builder.Sources.RemoveAt(matchedIndices[i]);
-            }
-        }
-
-        foreach (var source in temp.Sources)
-        {
-            builder.Sources.Insert(insertIndex++, source);
-        }
-
-        return builder;
+                PropagateChangedFileSettings(temp, originalFileProvider, originalExceptionHandler);
+            },
+            missingBehavior);
     }
 
     private static void PropagateChangedFileSettings(

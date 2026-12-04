@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Configuration builder extensions for Microsoft.Extensions.Configuration, including in-place replacement of matching configuration sources.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FclEx.Core\FclEx.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -6,6 +6,6 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\FclEx.Core\FclEx.Core.csproj" />
+    <ProjectReference Include="..\FclEx.Configuration\FclEx.Configuration.csproj" />
   </ItemGroup>
 </Project>

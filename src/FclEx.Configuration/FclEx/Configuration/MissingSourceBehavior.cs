@@ -1,4 +1,4 @@
-namespace FclEx.Configuration.Json;
+namespace FclEx.Configuration;
 
 /// <summary>
 /// Specifies how a configuration source replacement operation behaves when no matching sources are found.
