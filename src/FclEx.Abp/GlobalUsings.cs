@@ -5,8 +5,6 @@ global using System.Reflection;
 global using System.Text.Json;
 global using System.Threading;
 global using System.Threading.Tasks;
-global using EasyCaching.Core.Serialization;
-global using EasyCaching.Serialization.SystemTextJson;
 global using FclEx.Caching;
 global using FclEx.DependencyInjection;
 global using FclEx.Extensions;

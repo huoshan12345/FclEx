@@ -103,12 +103,25 @@ jobs:
             nuget-${{ runner.os }}-${{ matrix.framework }}-v1-
             nuget-${{ runner.os }}-v1-
 
+      - name: Start DB SSH tunnels
+        shell: pwsh
+        env:
+          CI_TUNNEL_SSH_KEY: ${{ secrets.CI_TUNNEL_SSH_KEY }}
+        run: |
+          ./build/start-tunnels.ps1
+
       - name: Test Release
         timeout-minutes: 5
         shell: pwsh
         run: |
           dotnet test --solution ${{ env.SOLUTION }} -c Release -f ${{ matrix.framework }} `
           --max-parallel-test-modules 4 --no-artifact-post-processing
+
+      - name: Stop DB SSH tunnels
+        if: always()
+        shell: pwsh
+        run: |
+          ./build/stop-tunnels.ps1
 
       - name: Test Report
         uses: dorny/test-reporter@main
@@ -207,12 +220,25 @@ jobs:
             nuget-${{ runner.os }}-net11.0-v1-
             nuget-${{ runner.os }}-pack-v1-
 
+      - name: Start DB SSH tunnels
+        shell: pwsh
+        env:
+          CI_TUNNEL_SSH_KEY: ${{ secrets.CI_TUNNEL_SSH_KEY }}
+        run: |
+          ./build/start-tunnels.ps1
+
       - name: Test Release
         timeout-minutes: 5
         shell: pwsh
         run: |
           dotnet test --solution ${{ env.SOLUTION }} -c Release -f ${{ matrix.framework }} `
           --max-parallel-test-modules 4 --no-artifact-post-processing
+
+      - name: Stop DB SSH tunnels
+        if: always()
+        shell: pwsh
+        run: |
+          ./build/stop-tunnels.ps1
 
       - name: Test Report
         uses: dorny/test-reporter@main

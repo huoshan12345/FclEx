@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Redis-backed caching extensions for FclEx, including EasyCaching Redis integration, typed Redis collection wrappers, and collection configuration helpers.</Description>
+    <Description>StackExchange.Redis-backed cache backend and typed Redis collection wrappers for FclEx.Caching.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="EasyCaching.Redis" />
     <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
   <ItemGroup>

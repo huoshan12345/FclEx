@@ -15,8 +15,9 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.Equal(expectedValue, result);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.True(cache.TryGet(cacheKey, out var valueInCache));
-        Assert.Equal(expectedValue, valueInCache);
+        var cached = await cache.TryGetAsync(cacheKey);
+        Assert.True(cached.HasValue);
+        Assert.Equal(expectedValue, cached.Value);
 
         await cache.RemoveAsync(cacheKey);
     }
@@ -34,7 +35,7 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.IsType<InvalidOperationException>(ex);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.False(cache.TryGet(cacheKey, out _));
+        Assert.False((await cache.TryGetAsync(cacheKey)).HasValue);
     }
 
     [RetryFact]
@@ -50,8 +51,9 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.Equal(expectedValue, result);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.True(cache.TryGet(cacheKey, out var valueInCache));
-        Assert.Equal(expectedValue, valueInCache);
+        var cached = await cache.TryGetAsync(cacheKey);
+        Assert.True(cached.HasValue);
+        Assert.Equal(expectedValue, cached.Value);
 
         await cache.RemoveAsync(cacheKey);
     }
@@ -69,7 +71,7 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.IsType<InvalidOperationException>(ex);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.False(cache.TryGet(cacheKey, out _));
+        Assert.False((await cache.TryGetAsync(cacheKey)).HasValue);
     }
 
     [RetryFact]
@@ -85,8 +87,9 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.Equal(expectedValue, result);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.True(cache.TryGet(cacheKey, out var valueInCache));
-        Assert.Equal(expectedValue, valueInCache);
+        var cached = await cache.TryGetAsync(cacheKey);
+        Assert.True(cached.HasValue);
+        Assert.Equal(expectedValue, cached.Value);
 
         await cache.RemoveAsync(cacheKey);
     }
@@ -104,7 +107,7 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.IsType<InvalidOperationException>(ex);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.False(cache.TryGet(cacheKey, out _));
+        Assert.False((await cache.TryGetAsync(cacheKey)).HasValue);
     }
 
     [RetryFact]
@@ -112,7 +115,7 @@ public class CacheManagerExtensionsTests : CachingTests
     {
         var cacheManager = Services.GetRequiredService<ICacheManager>();
         const string expectedValue = "value";
-        const string cacheName = nameof(SetAsync_Test);
+        const string cacheName = nameof(SetAsync_OperationResult_Test);
         const string cacheKey = "key";
         var (successful, result, _, _) = await cacheManager.SetAsync(cacheName, cacheKey,
             () => Task.FromResult(Operation.Success(expectedValue)), TimeSpan.FromSeconds(10));
@@ -120,8 +123,9 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.Equal(expectedValue, result);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.True(cache.TryGet(cacheKey, out var valueInCache));
-        Assert.Equal(expectedValue, valueInCache);
+        var cached = await cache.TryGetAsync(cacheKey);
+        Assert.True(cached.HasValue);
+        Assert.Equal(expectedValue, cached.Value);
 
         await cache.RemoveAsync(cacheKey);
     }
@@ -139,6 +143,6 @@ public class CacheManagerExtensionsTests : CachingTests
         Assert.IsType<InvalidOperationException>(ex);
 
         var cache = cacheManager.GetCache<string>(cacheName);
-        Assert.False(cache.TryGet(cacheKey, out _));
+        Assert.False((await cache.TryGetAsync(cacheKey)).HasValue);
     }
 }

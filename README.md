@@ -44,8 +44,8 @@ This repository is a multi-package library collection. Each package is intention
 |[FclEx.Aop](src/FclEx.Aop)|AspectCore-based AOP helpers for dependency injection, login-and-retry interception, and return-value caching.|
 |[FclEx.AspNetCore](src/FclEx.AspNetCore)|ASP.NET Core helpers for requests, sessions, model state, endpoints, authorization, request buffering, decompression, and logging context.|
 |[FclEx.AspNetCore.Testing](src/FclEx.AspNetCore.Testing)|Integration-test helpers built around WebApplicationFactory, test content roots, and selective external HTTP forwarding.|
-|[FclEx.Caching](src/FclEx.Caching)|Cache abstractions and EasyCaching-based implementations for FclEx, including typed cache managers, configuration helpers, and System.Text.Json serialization patches.|
-|[FclEx.Caching.Redis](src/FclEx.Caching.Redis)|Redis-backed caching extensions for FclEx, including EasyCaching Redis integration, typed Redis collection wrappers, and collection configuration helpers.|
+|[FclEx.Caching](src/FclEx.Caching)|Cache abstractions, in-memory backend, named typed cache managers, System.Text.Json serialization, and IDistributedCache integration for FclEx.|
+|[FclEx.Caching.Redis](src/FclEx.Caching.Redis)|StackExchange.Redis-backed cache backend and typed Redis collection wrappers for FclEx.Caching.|
 |[FclEx.Configuration](src/FclEx.Configuration)|Configuration builder extensions for Microsoft.Extensions.Configuration, including in-place replacement of matching configuration sources.|
 |[FclEx.Configuration.Json](src/FclEx.Configuration.Json)|JSON configuration builder extensions for Microsoft.Extensions.Configuration.Json, including in-place replacement of default appsettings sources.|
 |[FclEx.Core](src/FclEx.Core)|Foundational extensions, operation results, action pipelines, domain entity contracts and data comparers, collection helpers, JSON/XML helpers, and general utilities.|

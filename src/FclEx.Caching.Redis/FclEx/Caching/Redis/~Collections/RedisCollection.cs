@@ -2,38 +2,88 @@ namespace FclEx.Caching.Redis;
 
 internal abstract class RedisCollection<T> : IRedisCollection<T>
 {
-    private readonly Lazy<string> _key;
-    protected readonly IRedisCachingProvider _provider;
-    protected readonly CacheManagerOptions _managerOptions;
-    private readonly RedisCollectionOptions _options;
+    protected readonly IRedisConnectionProvider ConnectionProvider;
+    protected readonly ICacheSerializer Serializer;
+    protected readonly IReadOnlyCacheManagerOptions ManagerOptions;
+    protected readonly RedisCollectionOptions Options;
 
-    public TimeSpan DefaultExpiration => _options.DefaultExpiration ?? _managerOptions.DefaultExpiration;
-    public string Name { get; }
-    public string Key => _key.Value;
+    public TimeSpan DefaultExpiration => Options.DefaultExpiration ?? ManagerOptions.DefaultExpiration;
+    public string Name => Options.Name;
+    public string Key { get; }
     public abstract RedisCollectionType CollectionType { get; }
-    
+
     protected RedisCollection(
-        string name,
-        IRedisCachingProvider provider,
-        CacheManagerOptions managerOptions)
+        IRedisConnectionProvider connectionProvider,
+        ICacheSerializer serializer,
+        IReadOnlyCacheManagerOptions managerOptions,
+        RedisCollectionOptions frozenOptions)
     {
-        _provider = provider;
-        _managerOptions = managerOptions;
-        _options = new RedisCollectionOptions(name);
-        _key = new Lazy<string>(GetKey, true);
-        Name = Check.NotNull(name);
+        ConnectionProvider = Check.NotNull(connectionProvider);
+        Serializer = Check.NotNull(serializer);
+        ManagerOptions = Check.NotNull(managerOptions);
+        Options = Check.NotNull(frozenOptions);
+        Key = BuildKey(frozenOptions, managerOptions);
     }
 
-    protected virtual string GetKey()
+    private static string BuildKey(RedisCollectionOptions options, IReadOnlyCacheManagerOptions managerOptions)
     {
-        var key = _options.Name;
-        if (_options.UseGlobalPrefix)
-            key = _managerOptions.GlobalPrefix + key;
+        var key = options.Name;
+        if (options.UseGlobalPrefix)
+            key = managerOptions.GlobalPrefix + managerOptions.Separator + key;
+
+        if (options.OnlyUseLowerCase)
+            key = key.ToLowerInvariant();
+
         return key;
     }
 
-    public virtual void Configure(Action<RedisCollectionOptions> action)
+    protected Task<IDatabase> GetDatabaseAsync(CancellationToken cancellationToken)
+        => ConnectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken);
+
+    protected RedisValue SerializeValue(T value) => Serializer.Serialize(value);
+
+    protected CacheValue<T> DeserializeValue(RedisValue value)
     {
-        action.Invoke(_options);
+        return value.IsNull
+            ? CacheValue<T>.Miss
+            : CacheValue<T>.Hit(Serializer.Deserialize<T>((ReadOnlyMemory<byte>)value)!);
+    }
+
+    protected T DeserializeRequired(RedisValue value)
+    {
+        return Serializer.Deserialize<T>((ReadOnlyMemory<byte>)value)!;
+    }
+
+    protected static Task<TResult> AwaitAsync<TResult>(Task<TResult> task, CancellationToken cancellationToken)
+        => cancellationToken.CanBeCanceled ? task.WaitAsync(cancellationToken) : task;
+
+    protected static Task AwaitAsync(Task task, CancellationToken cancellationToken)
+        => cancellationToken.CanBeCanceled ? task.WaitAsync(cancellationToken) : task;
+
+    public async Task<bool> KeyExistsAsync(CancellationToken cancellationToken = default)
+    {
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.KeyExistsAsync(Key), cancellationToken).NoCapture();
+    }
+
+    public async Task<bool> KeyDeleteAsync(CancellationToken cancellationToken = default)
+    {
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.KeyDeleteAsync(Key), cancellationToken).NoCapture();
+    }
+
+    public async Task<bool> KeyExpireAsync(TimeSpan? expiration, CancellationToken cancellationToken = default)
+    {
+        if (expiration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(expiration), expiration, "Expiration must be greater than TimeSpan.Zero.");
+
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.KeyExpireAsync(Key, expiration), cancellationToken).NoCapture();
+    }
+
+    public async Task<TimeSpan?> KeyTimeToLiveAsync(CancellationToken cancellationToken = default)
+    {
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.KeyTimeToLiveAsync(Key), cancellationToken).NoCapture();
     }
 }

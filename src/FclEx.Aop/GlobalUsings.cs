@@ -11,8 +11,6 @@ global using System.Threading;
 global using System.Threading.Tasks;
 global using AspectCore.DynamicProxy;
 global using AspectCore.Extensions.DependencyInjection;
-global using EasyCaching.Core.Serialization;
-global using EasyCaching.Serialization.SystemTextJson;
 global using FclEx.Caching;
 global using FclEx.DependencyInjection;
 global using FclEx.Extensions;
