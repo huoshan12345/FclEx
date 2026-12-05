@@ -11,7 +11,7 @@ dotnet add package FclEx.Dapper
 dotnet add package Microsoft.Data.Sqlite
 ```
 
-The package targets `net472`, `netstandard2.0`, `net8.0`, `net9.0`, and `net10.0`. It references Dapper and FclEx.Core, but it does not add a database provider dependency.
+The package targets `net472`, `netstandard2.0`, `net8.0`, `net9.0`, `net10.0`, and `net11.0`. It references Dapper and FclEx.Core, but it does not add a database provider dependency.
 
 ## Quick Start
 

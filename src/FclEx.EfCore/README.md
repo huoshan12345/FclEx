@@ -14,7 +14,7 @@ Entity Framework Core helpers for FclEx.
 
 ## Usage Notes
 
-- This package targets `net8.0`, `net9.0`, and `net10.0`.
+- This package targets `net8.0`, `net9.0`, `net10.0`, and `net11.0`.
 - It depends on `Microsoft.EntityFrameworkCore.Relational` and `FclEx.Core`.
 - Keep provider-specific SQL behavior in application code or provider-specific packages.
 

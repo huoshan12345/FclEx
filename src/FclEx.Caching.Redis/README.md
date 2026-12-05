@@ -5,7 +5,7 @@ Redis-backed caching extensions for FclEx.
 ## What Is Included
 
 - `IRedisManager` and `RedisManager` for resolving configured Redis databases and collections.
-- Typed Redis collection abstractions for lists, sets, and hashes.
+- Typed Redis collection abstractions for lists, sets, sorted sets, and hashes.
 - Redis collection configuration records and service registration extensions.
 - EasyCaching Redis provider patches and registration helpers.
 - StackExchange.Redis integration for lower-level Redis access where needed.
