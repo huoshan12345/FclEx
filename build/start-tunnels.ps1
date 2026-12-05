@@ -88,7 +88,11 @@ foreach ($t in $tunnels) {
   $errLog = Join-Path $stateDir "ssh-$($t.Name).err"
   $errLogs.Add($errLog)
 
-  $proc = Start-Process -FilePath 'ssh' -ArgumentList $sshArgs -RedirectStandardError $errLog -NoNewWindow -PassThru
+  if ($IsWindows) {
+    $proc = Start-Process -FilePath 'ssh' -ArgumentList $sshArgs -RedirectStandardError $errLog -WindowStyle Hidden -PassThru
+  } else {
+    $proc = Start-Process -FilePath 'ssh' -ArgumentList $sshArgs -RedirectStandardError $errLog -NoNewWindow -PassThru
+  }
   $pids.Add($proc.Id)
   Write-Output "Started SSH tunnel '$($t.Name)' (PID $($proc.Id)) -> $($t.Host) ports $($t.Ports -join ',')"
 }
