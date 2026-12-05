@@ -64,6 +64,23 @@ When writing a test to reproduce or diagnose a real defect, keep that test in th
 
 When `FclEx.Http` tests need a real local HTTP server, use or follow `test/FclEx.Http.Tests/FclEx/Http/HttpServerFixture.cs`.
 
+### Test Database & Middleware Access (Whitelist & SSH Tunnels)
+
+Cloud test databases and message brokers are isolated behind per-bridge `DOCKER-USER` / `DOCKER-WHITELIST` iptables rules on the host VPSes (`br-postgres`, `br-mysql`, `br-mssql`, `br-oracle`, `br-redis`, `br-rabbitmq`, `br-kafka`) with IPv4-only `0.0.0.0:` port bindings. Non-whitelisted public connections are dropped, so test runners connect over SSH local port forwarding to `127.0.0.1`.
+
+Test connection settings in `test/FclEx.Core.Tests/appsettings.json` and `test/FclEx.Core.Tests/appsettings.encrypted.json` target `127.0.0.1` on the following forwarded ports:
+
+- `dedirock-la-1c2g-1g`: Postgres `127.0.0.1:5432`, MySQL `127.0.0.1:3306`, Kafka `127.0.0.1:9092` (the broker advertises `127.0.0.1:9092` so client metadata routes back through the tunnel).
+- `dedirock-ny-1c2g-1g`: MSSQL `127.0.0.1:1433`, Redis `127.0.0.1:6379`, RabbitMQ `127.0.0.1:5672`.
+- `yecao-pa-2c2g-500m`: Oracle `127.0.0.1:1521`.
+
+Each of those three VPSes exposes a restricted `ci-tunnel` SSH account (`/etc/ssh/sshd_config.d/02-ci-tunnel.conf`) configured with `ForceCommand /usr/sbin/nologin`, `AllowTcpForwarding local`, disabled PTY/X11/agent forwarding, and `PermitOpen` limited strictly to that host's `127.0.0.1:<port>` targets.
+
+- **Local development (on-demand)**: No background tunnel service runs permanently. Before running tests that depend on external databases or message brokers (`FclEx.Dapper.Tests`, `FclEx.EfCore.Tests`, `FclEx.Kafka.Tests`, `FclEx.RabbitMQ.Tests`, `FclEx.Caching.Redis.Tests`), start the tunnels with `pwsh ./build/start-tunnels.ps1` (uses `~/.ssh/id_ed25519_ci_tunnel` by default, or `-KeyFile <path>` / `CI_TUNNEL_SSH_KEY` when overridden) and stop them afterward with `pwsh ./build/stop-tunnels.ps1`.
+- **GitHub Actions CI**: `.github/workflows/build.yml` runs `build/start-tunnels.ps1` (authenticating with repository secret `CI_TUNNEL_SSH_KEY` against pinned Ed25519 host keys) and `build/stop-tunnels.ps1` in a `try`/`finally` block inside the `Test Release` step on both Ubuntu and Windows runners, so tunnels remain alive for the duration of the test run without relying on cross-step background process survival.
+- **Secrets workflow**: `build/decrypt.ps1` and `build/encrypt.ps1` manage `test/FclEx.Core.Tests/appsettings.encrypted.json` using SOPS + age (`build/.sops.yaml` with `SOPS_AGE_KEY` or `SOPS_AGE_KEY_FILE`). Keep `appsettings.decrypted.json` untracked.
+- **Tailscale access**: Because `DOCKER-WHITELIST` filters only traffic arriving on the VPS public interface, non-Kafka services are also reachable directly via each VPS's Tailscale IPv4 (`100.x.y.z:<port>`) without modifying firewall rules.
+
 ## Review and Issue Lists
 
 When listing problems, review findings, or improvement suggestions, prefer numbered lists instead of unordered bullet lists so later discussion can reference items by number. Use multi-level numbering when grouping is necessary.

@@ -1,130 +1,398 @@
 namespace FclEx.Caching;
 
-internal sealed class Cache<T> : ICache<T>
+internal class Cache : ICache
 {
-    private readonly IEasyCachingProvider _provider;
-    private readonly Lazy<string> _prefix;
-    private readonly CacheManagerOptions _managerOptions;
-    private readonly CacheOptions _options;
+#if !NET6_0_OR_GREATER
+    [ThreadStatic]
+    private static Random? _threadRandom;
+#endif
 
-    public string Prefix => _prefix.Value;
-    public TimeSpan DefaultExpiration => _options.DefaultExpiration ?? _managerOptions.DefaultExpiration;
-    public string Name => _options.Name;
+    protected readonly ICacheBackend Backend;
+    protected readonly IReadOnlyCacheManagerOptions ManagerOptions;
+    protected readonly CacheOptions FrozenOptions;
+    protected readonly KeyedAsyncLock KeyLock = new();
+
+    public string Name => FrozenOptions.Name;
+    public string Prefix { get; }
+    public string BackendName => Backend.Name;
+    public IReadOnlyCacheOptions Options => FrozenOptions;
 
     public Cache(
-        string name,
-        IEasyCachingProvider provider,
-        CacheManagerOptions managerOptions)
+        ICacheBackend backend,
+        IReadOnlyCacheManagerOptions managerOptions,
+        CacheOptions frozenOptions)
     {
-        Check.NotNull(name);
-        Check.NotNull(provider);
-
-        _managerOptions = managerOptions;
-        _provider = provider;
-        _options = new CacheOptions(name);
-        _prefix = new Lazy<string>(GetPrefix, true);
+        Backend = Check.NotNull(backend);
+        ManagerOptions = Check.NotNull(managerOptions);
+        FrozenOptions = Check.NotNull(frozenOptions);
+        Prefix = BuildPrefix(frozenOptions, managerOptions);
     }
 
-    private string GetPrefix()
+    private static string BuildPrefix(CacheOptions options, IReadOnlyCacheManagerOptions managerOptions)
     {
-        if (!_options.UsePrefix)
-            return "";
+        if (!options.UsePrefix)
+            return string.Empty;
 
-        var prefix = _options.Name + _managerOptions.Separator;
-        if (_options.UseGlobalPrefix)
+        var prefix = options.Name + managerOptions.Separator;
+        if (options.UseGlobalPrefix)
         {
-            prefix = _managerOptions.GlobalPrefix + _managerOptions.Separator + prefix;
+            prefix = managerOptions.GlobalPrefix + managerOptions.Separator + prefix;
         }
-        if (_options.OnlyUseLowerCase)
+
+        if (options.OnlyUseLowerCase)
         {
-            prefix = prefix.ToLower();
+            prefix = prefix.ToLowerInvariant();
         }
+
         return prefix;
     }
 
-    // NOTE: cannot make _keys static because it cannot be shared between different cache instances.
-    private readonly ConcurrentDictionary<string, string> _keys = new();
-    private string GetKey(string key)
+    protected string FormatKey(string key)
     {
-        if (key.IsNullOrEmpty())
-            return Prefix;
+        Check.NotEmpty(key);
+        var normalized = FrozenOptions.OnlyUseLowerCase ? key.ToLowerInvariant() : key;
+        return Prefix.Length == 0 ? normalized : Prefix + normalized;
+    }
 
-        return _keys.GetOrAdd(key, m =>
+    protected TimeSpan ResolveExpiration(CacheEntryOptions? options)
+    {
+        var expiration = options?.Expiration ?? FrozenOptions.DefaultExpiration ?? ManagerOptions.DefaultExpiration;
+        if (expiration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(options), expiration, "Expiration must be greater than TimeSpan.Zero.");
+
+        var jitter = options?.Jitter ?? FrozenOptions.DefaultJitter ?? ManagerOptions.DefaultJitter;
+        if (jitter < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(options), jitter, "Jitter cannot be negative.");
+
+        if (jitter > TimeSpan.Zero)
         {
-            var k = _options.OnlyUseLowerCase
-                ? m.ToLower()
-                : m;
+#if NET6_0_OR_GREATER
+            var fraction = Random.Shared.NextDouble();
+#else
+            var fraction = (_threadRandom ??= new Random()).NextDouble();
+#endif
+            var extraTicks = (long)(jitter.Ticks * fraction);
+            if (extraTicks > 0)
+                expiration = expiration.Add(TimeSpan.FromTicks(extraTicks));
+        }
 
-            return Prefix + k;
-        });
+        return expiration;
     }
 
-    private string TrimKeyPrefix(string key) => key.TrimStart(Prefix);
-
-    public void Configure(Action<CacheOptions> action)
+    protected bool ShouldCacheNull(CacheEntryOptions? options)
     {
-        action.Invoke(_options);
+        return options?.CacheNullValue ?? FrozenOptions.CacheNullValues ?? ManagerOptions.CacheNullValues;
     }
 
-    public void Remove(string cacheKey) => _provider.Remove(GetKey(cacheKey));
-
-    public Task RemoveAsync(string cacheKey, CancellationToken cancellationToken = default) => _provider.RemoveAsync(GetKey(cacheKey), cancellationToken);
-
-    public bool Exists(string cacheKey) => _provider.Exists(GetKey(cacheKey));
-
-    public Task<bool> ExistsAsync(string cacheKey, CancellationToken cancellationToken = default) => _provider.ExistsAsync(GetKey(cacheKey), cancellationToken);
-
-    public void RemoveAll(IEnumerable<string> cacheKeys)
-        => _provider.RemoveAll(cacheKeys.Select(GetKey));
-
-    public Task RemoveAllAsync(IEnumerable<string> cacheKeys, CancellationToken cancellationToken = default)
-        => _provider.RemoveAllAsync(cacheKeys.Select(GetKey), cancellationToken);
-
-    public int GetCount() => _provider.GetCount(Prefix);
-
-    public void RemoveAll() => _provider.RemoveByPrefix(Prefix);
-
-    public Task RemoveAllAsync(CancellationToken cancellationToken = default) => _provider.RemoveByPrefixAsync(Prefix, cancellationToken);
-
-    public void Set(string cacheKey, T cacheValue, TimeSpan? expiration = null)
-        => _provider.Set(GetKey(cacheKey), cacheValue, expiration ?? DefaultExpiration);
-
-    public Task SetAsync(string cacheKey, T cacheValue, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
-        => _provider.SetAsync(GetKey(cacheKey), cacheValue, expiration ?? DefaultExpiration, cancellationToken);
-
-    public CacheValue<T> Get(string cacheKey, Func<string, T> dataRetriever, TimeSpan? expiration = null)
+    protected void EnsureValueAllowed(object? value, CacheEntryOptions? options, string paramName)
     {
-        var key = GetKey(cacheKey);
-        return _provider.Get(key, () => dataRetriever(key), expiration ?? DefaultExpiration);
+        if (value is null && !ShouldCacheNull(options))
+            throw new ArgumentNullException(paramName, "Null values cannot be cached unless CacheNullValues is enabled.");
     }
 
-    public Task<CacheValue<T>> GetAsync(string cacheKey, Func<string, Task<T>> dataRetriever, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+        => Backend.ExistsAsync(FormatKey(key), cancellationToken);
+
+    public Task<bool> RemoveAsync(string key, CancellationToken cancellationToken = default)
+        => Backend.RemoveAsync(FormatKey(key), cancellationToken);
+
+    public Task<long> RemoveManyAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default)
     {
-        var key = GetKey(cacheKey);
-        return _provider.GetAsync(key, () => dataRetriever(key), expiration ?? DefaultExpiration, cancellationToken);
+        Check.NotNull(keys);
+        return Backend.RemoveManyAsync(keys.Select(FormatKey), cancellationToken);
     }
 
-    public CacheValue<T> Get(string cacheKey)
-        => _provider.Get<T>(GetKey(cacheKey));
-
-    public Task<CacheValue<T>> GetAsync(string cacheKey, CancellationToken cancellationToken = default)
-        => _provider.GetAsync<T>(GetKey(cacheKey), cancellationToken);
-
-    public void SetAll(IDictionary<string, T> value, TimeSpan? expiration = null)
-        => _provider.SetAll<T>(value.ToDictionary(m => GetKey(m.Key), m => m.Value), expiration ?? DefaultExpiration);
-
-    public Task SetAllAsync(IDictionary<string, T> value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
-        => _provider.SetAllAsync<T>(value.ToDictionary(m => GetKey(m.Key), m => m.Value), expiration ?? DefaultExpiration, cancellationToken);
-
-    public IDictionary<string, CacheValue<T>> GetAll(IEnumerable<string> cacheKeys)
+    public Task ClearAsync(CancellationToken cancellationToken = default)
     {
-        var dic = _provider.GetAll<T>(cacheKeys.Select(GetKey));
-        return dic.ToDictionary(m => TrimKeyPrefix(m.Key), m => m.Value);
+        if (Backend is not IPrefixCacheBackend prefixBackend)
+            throw new NotSupportedException($"Cache backend '{Backend.Name}' does not support clearing by prefix.");
+
+        return prefixBackend.RemoveByPrefixAsync(Prefix, cancellationToken);
     }
 
-    public async Task<IDictionary<string, CacheValue<T>>> GetAllAsync(IEnumerable<string> cacheKeys, CancellationToken cancellationToken = default)
+    public Task<CacheValue<object?>> GetAsync(string key, Type valueType, CancellationToken cancellationToken = default)
+        => Backend.GetAsync(FormatKey(key), valueType, cancellationToken);
+
+    public Task SetAsync(string key, object? value, Type valueType, CacheEntryOptions? options = null, CancellationToken cancellationToken = default)
     {
-        var dic = await _provider.GetAllAsync<T>(cacheKeys.Select(GetKey), cancellationToken);
-        return dic.ToDictionary(m => TrimKeyPrefix(m.Key), m => m.Value);
+        EnsureValueAllowed(value, options, nameof(value));
+        return Backend.SetAsync(FormatKey(key), value, valueType, ResolveExpiration(options), cancellationToken);
+    }
+}
+
+internal class SyncCache : Cache, ISyncCache
+{
+    protected readonly ISyncCacheBackend SyncBackend;
+
+    public SyncCache(
+        ISyncCacheBackend backend,
+        IReadOnlyCacheManagerOptions managerOptions,
+        CacheOptions frozenOptions)
+        : base(backend, managerOptions, frozenOptions)
+    {
+        SyncBackend = backend;
+    }
+
+    public bool Exists(string key) => SyncBackend.Exists(FormatKey(key));
+
+    public bool Remove(string key) => SyncBackend.Remove(FormatKey(key));
+
+    public long RemoveMany(IEnumerable<string> keys)
+    {
+        Check.NotNull(keys);
+        return SyncBackend.RemoveMany(keys.Select(FormatKey));
+    }
+
+    public void Clear()
+    {
+        if (SyncBackend is not ISyncPrefixCacheBackend prefixBackend)
+            throw new NotSupportedException($"Cache backend '{SyncBackend.Name}' does not support synchronous clearing by prefix.");
+
+        prefixBackend.RemoveByPrefix(Prefix);
+    }
+
+    public CacheValue<object?> Get(string key, Type valueType)
+        => SyncBackend.Get(FormatKey(key), valueType);
+
+    public void Set(string key, object? value, Type valueType, CacheEntryOptions? options = null)
+    {
+        EnsureValueAllowed(value, options, nameof(value));
+        SyncBackend.Set(FormatKey(key), value, valueType, ResolveExpiration(options));
+    }
+}
+
+internal class Cache<T> : Cache, ICache<T>
+{
+    public Cache(
+        ICacheBackend backend,
+        IReadOnlyCacheManagerOptions managerOptions,
+        CacheOptions frozenOptions)
+        : base(backend, managerOptions, frozenOptions)
+    {
+    }
+
+    public Task<CacheValue<T>> GetAsync(string key, CancellationToken cancellationToken = default)
+        => Backend.GetAsync<T>(FormatKey(key), cancellationToken);
+
+    public Task SetAsync(string key, T value, CacheEntryOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        EnsureValueAllowed(value, options, nameof(value));
+        return Backend.SetAsync(FormatKey(key), value, ResolveExpiration(options), cancellationToken);
+    }
+
+    public Task<bool> TryAddAsync(string key, T value, CacheEntryOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        EnsureValueAllowed(value, options, nameof(value));
+        return Backend.TryAddAsync(FormatKey(key), value, ResolveExpiration(options), cancellationToken);
+    }
+
+    public async Task<T> GetOrCreateAsync(
+        string key,
+        Func<string, CancellationToken, Task<T>> factory,
+        CacheEntryOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        Check.NotNull(factory);
+        var fullKey = FormatKey(key);
+
+        var cached = await Backend.GetAsync<T>(fullKey, cancellationToken).NoCapture();
+        if (cached.HasValue)
+            return cached.Value!;
+
+        using (await KeyLock.AcquireAsync(fullKey, cancellationToken).NoCapture())
+        {
+            cached = await Backend.GetAsync<T>(fullKey, cancellationToken).NoCapture();
+            if (cached.HasValue)
+                return cached.Value!;
+
+            var value = await factory(key, cancellationToken).NoCapture();
+            if (value is not null || ShouldCacheNull(options))
+            {
+                await Backend.SetAsync(fullKey, value, ResolveExpiration(options), cancellationToken).NoCapture();
+            }
+
+            return value;
+        }
+    }
+
+    public async Task<IReadOnlyDictionary<string, CacheValue<T>>> GetManyAsync(
+        IEnumerable<string> keys,
+        CancellationToken cancellationToken = default)
+    {
+        Check.NotNull(keys);
+
+        var keyMap = new List<(string OriginalKey, string FullKey)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var originalKey in keys)
+        {
+            if (seen.Add(originalKey))
+                keyMap.Add((originalKey, FormatKey(originalKey)));
+        }
+
+        if (keyMap.Count == 0)
+            return new Dictionary<string, CacheValue<T>>(StringComparer.Ordinal);
+
+        var backendResult = await Backend.GetManyAsync<T>(keyMap.Select(static x => x.FullKey), cancellationToken).NoCapture();
+        var result = new Dictionary<string, CacheValue<T>>(keyMap.Count, StringComparer.Ordinal);
+        foreach (var (originalKey, fullKey) in keyMap)
+        {
+            result[originalKey] = backendResult.TryGetValue(fullKey, out var value)
+                ? value
+                : CacheValue<T>.Miss;
+        }
+
+        return result;
+    }
+
+    public Task SetManyAsync(
+        IEnumerable<KeyValuePair<string, T>> items,
+        CacheEntryOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        Check.NotNull(items);
+        var cacheNull = ShouldCacheNull(options);
+        var expiration = ResolveExpiration(options);
+
+        var formatted = new List<KeyValuePair<string, T>>();
+        foreach (var item in items)
+        {
+            if (item.Value is null && !cacheNull)
+                throw new ArgumentNullException(nameof(items), $"Null value for key '{item.Key}' cannot be cached unless CacheNullValues is enabled.");
+
+            formatted.Add(new KeyValuePair<string, T>(FormatKey(item.Key), item.Value));
+        }
+
+        if (formatted.Count == 0)
+            return Task.CompletedTask;
+
+        return Backend.SetManyAsync(formatted, expiration, cancellationToken);
+    }
+}
+
+internal sealed class SyncCache<T> : Cache<T>, ISyncCache<T>
+{
+    private readonly ISyncCacheBackend _syncBackend;
+
+    public SyncCache(
+        ISyncCacheBackend backend,
+        IReadOnlyCacheManagerOptions managerOptions,
+        CacheOptions frozenOptions)
+        : base(backend, managerOptions, frozenOptions)
+    {
+        _syncBackend = backend;
+    }
+
+    public bool Exists(string key) => _syncBackend.Exists(FormatKey(key));
+
+    public bool Remove(string key) => _syncBackend.Remove(FormatKey(key));
+
+    public long RemoveMany(IEnumerable<string> keys)
+    {
+        Check.NotNull(keys);
+        return _syncBackend.RemoveMany(keys.Select(FormatKey));
+    }
+
+    public void Clear()
+    {
+        if (_syncBackend is not ISyncPrefixCacheBackend prefixBackend)
+            throw new NotSupportedException($"Cache backend '{_syncBackend.Name}' does not support synchronous clearing by prefix.");
+
+        prefixBackend.RemoveByPrefix(Prefix);
+    }
+
+    public CacheValue<object?> Get(string key, Type valueType)
+        => _syncBackend.Get(FormatKey(key), valueType);
+
+    public void Set(string key, object? value, Type valueType, CacheEntryOptions? options = null)
+    {
+        EnsureValueAllowed(value, options, nameof(value));
+        _syncBackend.Set(FormatKey(key), value, valueType, ResolveExpiration(options));
+    }
+
+    public CacheValue<T> Get(string key) => _syncBackend.Get<T>(FormatKey(key));
+
+    public void Set(string key, T value, CacheEntryOptions? options = null)
+    {
+        EnsureValueAllowed(value, options, nameof(value));
+        _syncBackend.Set(FormatKey(key), value, ResolveExpiration(options));
+    }
+
+    public bool TryAdd(string key, T value, CacheEntryOptions? options = null)
+    {
+        EnsureValueAllowed(value, options, nameof(value));
+        return _syncBackend.TryAdd(FormatKey(key), value, ResolveExpiration(options));
+    }
+
+    public T GetOrCreate(string key, Func<string, T> factory, CacheEntryOptions? options = null)
+    {
+        Check.NotNull(factory);
+        var fullKey = FormatKey(key);
+
+        var cached = _syncBackend.Get<T>(fullKey);
+        if (cached.HasValue)
+            return cached.Value!;
+
+        using (KeyLock.Acquire(fullKey))
+        {
+            cached = _syncBackend.Get<T>(fullKey);
+            if (cached.HasValue)
+                return cached.Value!;
+
+            var value = factory(key);
+            if (value is not null || ShouldCacheNull(options))
+            {
+                _syncBackend.Set(fullKey, value, ResolveExpiration(options));
+            }
+
+            return value;
+        }
+    }
+
+    public IReadOnlyDictionary<string, CacheValue<T>> GetMany(IEnumerable<string> keys)
+    {
+        Check.NotNull(keys);
+
+        var keyMap = new List<(string OriginalKey, string FullKey)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var originalKey in keys)
+        {
+            if (seen.Add(originalKey))
+                keyMap.Add((originalKey, FormatKey(originalKey)));
+        }
+
+        if (keyMap.Count == 0)
+            return new Dictionary<string, CacheValue<T>>(StringComparer.Ordinal);
+
+        var backendResult = _syncBackend.GetMany<T>(keyMap.Select(static x => x.FullKey));
+        var result = new Dictionary<string, CacheValue<T>>(keyMap.Count, StringComparer.Ordinal);
+        foreach (var (originalKey, fullKey) in keyMap)
+        {
+            result[originalKey] = backendResult.TryGetValue(fullKey, out var value)
+                ? value
+                : CacheValue<T>.Miss;
+        }
+
+        return result;
+    }
+
+    public void SetMany(IEnumerable<KeyValuePair<string, T>> items, CacheEntryOptions? options = null)
+    {
+        Check.NotNull(items);
+        var cacheNull = ShouldCacheNull(options);
+        var expiration = ResolveExpiration(options);
+
+        var formatted = new List<KeyValuePair<string, T>>();
+        foreach (var item in items)
+        {
+            if (item.Value is null && !cacheNull)
+                throw new ArgumentNullException(nameof(items), $"Null value for key '{item.Key}' cannot be cached unless CacheNullValues is enabled.");
+
+            formatted.Add(new KeyValuePair<string, T>(FormatKey(item.Key), item.Value));
+        }
+
+        if (formatted.Count == 0)
+            return;
+
+        _syncBackend.SetMany(formatted, expiration);
     }
 }

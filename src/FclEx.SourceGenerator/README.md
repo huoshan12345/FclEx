@@ -1,17 +1,15 @@
 # FclEx.SourceGenerator
 
-Shared source generator used by FclEx packages.
+Internal Roslyn incremental source generator used at build time by FclEx packages.
 
 ## What Is Included
 
-- Incremental generator infrastructure for FclEx-generated helper APIs.
-- Source metadata helpers.
-- Shared string and analyzer-config utilities.
-- ABP global using source generation.
-- Shared `SourceBuilder` support used by package-specific generators.
+- Assembly-targeted `IIncrementalGenerator` dispatching code generation for `FclEx.Core`, `FclEx.Core.Tests`, `FclEx.DependencyInjection`, `FclEx.Http`, `FclEx.Abp`, and `FclEx.Xunit.v3`.
+- Generated extension overloads and helpers, including `FclEx.Core` numeric/tuple/bytes/reflection/event/hash/Unicode/media-type sources, `FclEx.DependencyInjection` `Add*By` and `TryAdd*By` overloads, `FclEx.Http` `HttpClientBuilder` helpers, `FclEx.Abp` global usings, and `FclEx.Xunit.v3` extension and theory-data-row overloads.
+- Shared generator utilities (`SourceInfo`, `AnalyzerConfigOptionsProviderExtensions`, and string helpers) paired with `SourceBuilder` from `FclEx.Core`.
 
 ## Usage Notes
 
-- This project is primarily consumed as an analyzer by other FclEx packages.
-- It is not intended as a standalone runtime dependency.
-- Generated files are emitted during package builds for projects that import the build helper props.
+- This project targets `netstandard2.0` and sets `IsPackable=false`; it is not published as a standalone NuGet package.
+- Consuming projects inside this repository reference it with `OutputItemType="Analyzer"` and `ReferenceOutputAssembly="false"`.
+- Generated files are emitted to disk during builds for projects that import `build/EmitGeneratedFiles.props`.

@@ -131,7 +131,7 @@ public class HttpClientService : HttpClientServiceBase
                 .AddSingleton<IAsyncPolicy<HttpResponseMessage>>(policy)
                 .AddHttpClientWithPolly(string.Empty, m)
                 .Services
-                .Remove(x => x.ServiceType == typeof(IHttpMessageHandlerBuilderFilter)
+                .RemoveAll(x => x.ServiceType == typeof(IHttpMessageHandlerBuilderFilter)
                              && x.ImplementationType?.FullName == "Microsoft.Extensions.Http.LoggingHttpMessageHandlerBuilderFilter")
                 .BuildServiceProvider();
         });

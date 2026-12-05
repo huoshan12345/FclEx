@@ -14,6 +14,6 @@ ASP.NET Core helpers for FclEx applications.
 
 ## Usage Notes
 
-- This package targets `net8.0`, `net9.0`, and `net10.0`.
+- This package targets `net8.0`, `net9.0`, `net10.0`, and `net11.0`.
 - General HTTP client helpers live in `FclEx.Http`.
 - Options and logging integration come through `FclEx.Options` and `FclEx.Logging`.

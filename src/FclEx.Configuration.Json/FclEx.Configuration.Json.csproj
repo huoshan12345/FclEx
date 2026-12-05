@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>JSON configuration builder extensions for Microsoft.Extensions.Configuration.Json, including in-place replacement of default appsettings sources.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FclEx.Configuration\FclEx.Configuration.csproj" />
+  </ItemGroup>
+</Project>

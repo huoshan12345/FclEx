@@ -29,29 +29,23 @@ public class RedisTestsFixture : CoreTestsFixture
     public IServiceProvider CreateServices()
     {
         var config = GetRedisConfig();
-        var dbOptions = new RedisDBOptions
-        {
-            Username = config.UserName,
-            Password = config.Password,
-            Endpoints =
-            {
-                new()
-                {
-                    Host = config.Host,
-                    Port = config.Port,
-                }
-            },
-            Database = Environment.Version.Major,
-        };
-
-        if (config.ConnectionTimeout is { } connectionTimeout)
-            dbOptions.ConnectionTimeout = connectionTimeout;
-
-        var options = new RedisOptions { DbOptions = dbOptions }
-            .ConfigureAllCollections(x => x.UseGlobalPrefix = true);
 
         return new ServiceCollection()
-            .AddFclExCachingWithRedis(options)
+            .AddFclExCachingWithRedis(options =>
+            {
+                options.Database = Environment.Version.Major;
+                options.ConfigureConnection(cfg =>
+                {
+                    cfg.EndPoints.Add(config.Host, config.Port);
+                    if (!config.UserName.IsNullOrEmpty())
+                        cfg.User = config.UserName;
+                    if (!config.Password.IsNullOrEmpty())
+                        cfg.Password = config.Password;
+                    if (config.ConnectionTimeout is { } connectionTimeout)
+                        cfg.ConnectTimeout = connectionTimeout;
+                });
+                options.ConfigureAllCollections(x => x.UseGlobalPrefix = true);
+            })
             .AddTransient<IRedisService, RedisService>()
             .BuildServiceProvider();
     }

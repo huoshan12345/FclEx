@@ -1,5 +1,3 @@
-using EasyCaching.Core.Serialization;
-
 namespace FclEx.Caching.Redis;
 
 [CollectionDefinition(nameof(AbpRedisTestsCollection))]
@@ -13,11 +11,11 @@ public class RedisTests(RedisTestsFixture fixture)
 
     public RedisTestsFixture Fixture => fixture;
     public IServiceProvider Services => Fixture.Services;
-    public IRedisCachingProvider RedisCachingProvider => Services.GetRequiredService<IRedisCachingProvider>();
+    public IRedisConnectionProvider ConnectionProvider => Services.GetRequiredService<IRedisConnectionProvider>();
     public IRedisManager RedisManager => Services.GetRequiredService<IRedisManager>();
-    public IEasyCachingProvider EasyCachingProvider => Services.GetRequiredService<IEasyCachingProvider>();
+    public ICacheBackend RedisBackend => Services.GetServices<ICacheBackend>().OfType<RedisCacheBackend>().Single();
     public ICacheManager CacheManager => Services.GetRequiredService<ICacheManager>();
-    public IEasyCachingSerializer EasyCachingSerializer => Services.GetRequiredService<IEasyCachingSerializer>();
+    public ICacheSerializer CacheSerializer => Services.GetRequiredService<ICacheSerializer>();
     public RedisOptions RedisOptions => Services.GetOptions<RedisOptions>();
     public CacheManagerOptions CacheManagerOptions => Services.GetOptions<CacheManagerOptions>();
 }

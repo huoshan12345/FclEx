@@ -1,11 +1,9 @@
-using FclEx.DependencyInjection;
-
 namespace FclEx.Logging;
 
 public static class ServiceProviderExtensions
 {
     public static ILoggerFactory GetLoggerFactory(this IServiceProvider resolver)
-        => resolver.GetServiceOr<ILoggerFactory>(NullLoggerFactory.Instance);
+        => resolver.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance;
 
     public static ILogger CreateLogger(this IServiceProvider provider, string name)
         => provider.GetLoggerFactory().CreateLogger(name);

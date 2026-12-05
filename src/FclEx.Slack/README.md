@@ -9,7 +9,6 @@ SlackNet helpers for FclEx.
 - Message and block-building helpers.
 - Slack-friendly string builder.
 - Table-to-message formatting helpers.
-- Slack HTTP adapter integration.
 - Date/time formatting helpers for Slack message markup.
 
 ## Usage Notes

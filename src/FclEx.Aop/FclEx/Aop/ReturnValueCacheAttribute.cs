@@ -64,47 +64,46 @@ public class ReturnValueCacheAttribute : AbstractInterceptorAttribute
             return;
         }
 
-        var (cacheManager, serializer, logger) = GetContext(provider);
-        var cache = cacheManager.GetCache<byte[]>(CacheName);
+        var (cacheManager, logger) = GetContext(provider);
+        var cache = cacheManager.GetCache(CacheName);
+
+        var isAsync = context.IsAsync();
+        var valueType = isAsync ? returnType.GenericTypeArguments[0] : returnType;
 
         // NOTE: we need to use context.Implementation instead of context.Proxy because we use the hashcode to identify the instance
         //      and the hashcode of the proxy is different from the hashcode of the implementation
         var key = GetKey(method, context.Implementation, context.Parameters, cacheManager.Options.Separator);
 
-        if (cache.TryGet(key, out var str) == false)
+        var cached = await cache.TryGetAsync(key, valueType).NoCapture();
+        if (!cached.HasValue)
         {
             await context.Invoke(next);
-            var value = context.IsAsync()
-                ? (object)(await (dynamic)context.ReturnValue)
+            var value = isAsync
+                ? (object?)(await (dynamic)context.ReturnValue)
                 : context.ReturnValue;
 
-            str = serializer.Serialize(value);
-
-            TimeSpan? expire = _expireSeconds is null
+            CacheEntryOptions? entryOptions = _expireSeconds is null
                 ? null
                 : TimeSpan.FromSeconds(_expireSeconds.Value);
 
-            cache.TrySet(key, str, expire);
+            await cache.TrySetAsync(key, value, valueType, entryOptions).NoCapture();
 
             Log(false);
-
             return;
         }
 
-        if (context.IsAsync())
+        var item = cached.Value;
+        if (isAsync)
         {
             var returnTypeOfGeneric = returnType.GetGenericTypeDefinition();
-            var objType = returnType.GenericTypeArguments[0];
-
-            var item = serializer.Deserialize(str, objType);
             if (returnTypeOfGeneric == typeof(Task<>))
             {
-                var m = _taskFromResult.MakeGenericMethod(objType);
+                var m = _taskFromResult.MakeGenericMethod(valueType);
                 context.ReturnValue = m.Invoke(null, [item]);
             }
             else if (returnTypeOfGeneric == typeof(ValueTask<>))
             {
-                var m = typeof(ValueTask<>).MakeGenericType(objType);
+                var m = typeof(ValueTask<>).MakeGenericType(valueType);
                 context.ReturnValue = Activator.CreateInstance(m, [item]);
             }
             else
@@ -114,7 +113,6 @@ public class ReturnValueCacheAttribute : AbstractInterceptorAttribute
         }
         else
         {
-            var item = serializer.Deserialize(str, returnType);
             context.ReturnValue = item;
         }
 
@@ -123,7 +121,7 @@ public class ReturnValueCacheAttribute : AbstractInterceptorAttribute
         void Log(bool isHit)
         {
             if (logger.IsEnabled(LogLevel.Debug))
-                logger.LogDebug("[{CacheName}][{CacheProvider}][{Method}]Cache {HitOrMiss}", CacheName, cacheManager.ProviderInfo.ProviderName, method.GetFullName(), isHit ? "hit" : "miss");
+                logger.LogDebug("[{CacheName}][{CacheBackend}][{Method}]Cache {HitOrMiss}", CacheName, cache.BackendName, method.GetFullName(), isHit ? "hit" : "miss");
         }
     }
 
@@ -133,11 +131,9 @@ public class ReturnValueCacheAttribute : AbstractInterceptorAttribute
         {
             var logger = m.CreateLogger<ReturnValueCacheAttribute>();
             var cacheManager = m.GetRequiredService<ICacheManager>();
-            var serializer = cacheManager.ProviderInfo.Serializer ?? new DefaultJsonSerializer("json", default);
-            return new Context(cacheManager, serializer, logger);
+            return new Context(cacheManager, logger);
         });
     }
 
-    internal record Context(ICacheManager CacheManager, IEasyCachingSerializer Serializer, ILogger Logger);
-
+    internal sealed record Context(ICacheManager CacheManager, ILogger Logger);
 }

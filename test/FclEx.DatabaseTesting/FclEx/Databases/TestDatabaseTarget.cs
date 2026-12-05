@@ -25,7 +25,7 @@ public sealed record TestDatabaseTarget(
     {
         DbDriver.SqlServer => new SqlConnectionStringBuilder
         {
-            DataSource = Login.Host,
+            DataSource = Login.Port > 0 ? $"{Login.Host},{Login.Port}" : Login.Host,
             InitialCatalog = Database,
             UserID = Login.UserName,
             Password = Login.Password,

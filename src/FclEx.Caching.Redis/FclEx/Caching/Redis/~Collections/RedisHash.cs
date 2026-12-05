@@ -1,63 +1,159 @@
 namespace FclEx.Caching.Redis;
 
-internal class RedisHash<T> : RedisCollection<T>, IRedisHash<T>
+internal sealed class RedisHash<T>(
+    IRedisConnectionProvider connectionProvider,
+    ICacheSerializer serializer,
+    IReadOnlyCacheManagerOptions managerOptions,
+    RedisCollectionOptions frozenOptions)
+    : RedisCollection<T>(connectionProvider, serializer, managerOptions, frozenOptions), IRedisHash<T>
 {
-    private readonly IStringSerializer _stringSerializer;
+    public override RedisCollectionType CollectionType => RedisCollectionType.Hash;
 
-    public RedisHash(
-        string name, 
-        IRedisCachingProvider provider,
-        CacheManagerOptions managerOptions, 
-        IStringSerializer stringSerializer) 
-        : base(name, provider, managerOptions)
+    public async Task<bool> HExistsAsync(string field, CancellationToken cancellationToken = default)
     {
-        _stringSerializer = stringSerializer;
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashExistsAsync(Key, field), cancellationToken).NoCapture();
     }
 
-    public override RedisCollectionType CollectionType { get; } = RedisCollectionType.Hash;
-
-    public Task<bool> HExistsAsync(string field) => _provider.HExistsAsync(Key, field);
-    public Task<long> HDelAsync(IList<string>? fields = null) => _provider.HDelAsync(Key, fields);
-    public Task<long> HIncrByAsync(string field, long val = 1) => _provider.HIncrByAsync(Key, field, val);
-    public Task<List<string>> HKeysAsync() => _provider.HKeysAsync(Key);
-    public Task<long> HLenAsync() => _provider.HLenAsync(Key);
-
-    public Task<bool> HSetAsync(string field, T cacheValue)
+    public async Task<bool> HDelAsync(string field, CancellationToken cancellationToken = default)
     {
-        var str = _stringSerializer.Serialize(cacheValue);
-        return _provider.HSetAsync(Key, field, str);
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashDeleteAsync(Key, field), cancellationToken).NoCapture();
     }
 
-    public async Task<T> HGetAsync(string field)
+    public async Task<long> HDelAsync(IEnumerable<string> fields, CancellationToken cancellationToken = default)
     {
-        var str = await _provider.HGetAsync(Key, field).NoCapture();
-        return _stringSerializer.Deserialize<T>(str)!;
+        Check.NotNull(fields);
+        var redisFields = fields.Select(static f => (RedisValue)Check.NotEmpty(f)).ToArray();
+        if (redisFields.Length == 0)
+            return 0;
+
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashDeleteAsync(Key, redisFields), cancellationToken).NoCapture();
     }
 
-    public Task<bool> HmSetAsync(Dictionary<string, T> vals, TimeSpan? expiration = null)
+    public async Task<long> HIncrByAsync(string field, long value = 1, CancellationToken cancellationToken = default)
     {
-        var dic = vals.ToDictionary(m => m.Key, m => _stringSerializer.Serialize(m.Value));
-        return _provider.HMSetAsync(Key, dic, expiration ?? DefaultExpiration);
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashIncrementAsync(Key, field, value), cancellationToken).NoCapture();
     }
 
-    public async Task<Dictionary<string, T>> HGetAllAsync()
+    public async Task<double> HIncrByFloatAsync(string field, double value = 1, CancellationToken cancellationToken = default)
     {
-        var vals = await _provider.HGetAllAsync(Key).NoCapture();
-        var dic = vals.ToDictionary(m => m.Key, m => _stringSerializer.Deserialize<T>(m.Value));
-        return dic!;
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashIncrementAsync(Key, field, value), cancellationToken).NoCapture();
     }
 
-    public async Task<List<T>> HValsAsync()
+    public async Task<IReadOnlyList<string>> HKeysAsync(CancellationToken cancellationToken = default)
     {
-        var vals = await _provider.HValsAsync(Key).NoCapture();
-        var list = vals.Select(m => _stringSerializer.Deserialize<T>(m)).ToList();
-        return list!;
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        var keys = await AwaitAsync(db.HashKeysAsync(Key), cancellationToken).NoCapture();
+        var result = new string[keys.Length];
+        for (var i = 0; i < keys.Length; i++)
+            result[i] = keys[i].ToString();
+
+        return result;
     }
 
-    public async Task<Dictionary<string, T>> HmGetAsync(IList<string> fields)
+    public async Task<long> HLenAsync(CancellationToken cancellationToken = default)
     {
-        var vals = await _provider.HMGetAsync(Key, fields).NoCapture();
-        var dic = vals.ToDictionary(m => m.Key, m => _stringSerializer.Deserialize<T>(m.Value));
-        return dic!;
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashLengthAsync(Key), cancellationToken).NoCapture();
+    }
+
+    public async Task<CacheValue<T>> HGetAsync(string field, CancellationToken cancellationToken = default)
+    {
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        var value = await AwaitAsync(db.HashGetAsync(Key, field), cancellationToken).NoCapture();
+        return DeserializeValue(value);
+    }
+
+    public async Task<bool> HSetAsync(string field, T value, CancellationToken cancellationToken = default)
+    {
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashSetAsync(Key, field, SerializeValue(value)), cancellationToken).NoCapture();
+    }
+
+    public async Task<bool> HSetNXAsync(string field, T value, CancellationToken cancellationToken = default)
+    {
+        Check.NotEmpty(field);
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        return await AwaitAsync(db.HashSetAsync(Key, field, SerializeValue(value), When.NotExists), cancellationToken).NoCapture();
+    }
+
+    public async Task HMSetAsync(IEnumerable<KeyValuePair<string, T>> values, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    {
+        Check.NotNull(values);
+        if (expiration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(expiration), expiration, "Expiration must be greater than TimeSpan.Zero.");
+
+        var entries = values
+            .Select(kv => new HashEntry(Check.NotEmpty(kv.Key), SerializeValue(kv.Value)))
+            .ToArray();
+        if (entries.Length == 0)
+            return;
+
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        await AwaitAsync(db.HashSetAsync(Key, entries), cancellationToken).NoCapture();
+
+        var ttl = expiration ?? Options.DefaultExpiration;
+        if (ttl is { } resolvedTtl)
+            await AwaitAsync(db.KeyExpireAsync(Key, resolvedTtl), cancellationToken).NoCapture();
+    }
+
+    public async Task<IReadOnlyDictionary<string, T>> HGetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        var entries = await AwaitAsync(db.HashGetAllAsync(Key), cancellationToken).NoCapture();
+        var result = new Dictionary<string, T>(entries.Length, StringComparer.Ordinal);
+        foreach (var entry in entries)
+            result[entry.Name.ToString()] = DeserializeRequired(entry.Value);
+
+        return result;
+    }
+
+    public async Task<IReadOnlyList<T>> HValsAsync(CancellationToken cancellationToken = default)
+    {
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        var values = await AwaitAsync(db.HashValuesAsync(Key), cancellationToken).NoCapture();
+        var result = new T[values.Length];
+        for (var i = 0; i < values.Length; i++)
+            result[i] = DeserializeRequired(values[i]);
+
+        return result;
+    }
+
+    public async Task<IReadOnlyDictionary<string, CacheValue<T>>> HMGetAsync(IEnumerable<string> fields, CancellationToken cancellationToken = default)
+    {
+        Check.NotNull(fields);
+        var uniqueFields = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var field in fields)
+        {
+            Check.NotEmpty(field);
+            if (seen.Add(field))
+                uniqueFields.Add(field);
+        }
+
+        var result = new Dictionary<string, CacheValue<T>>(uniqueFields.Count, StringComparer.Ordinal);
+        if (uniqueFields.Count == 0)
+            return result;
+
+        var redisFields = new RedisValue[uniqueFields.Count];
+        for (var i = 0; i < uniqueFields.Count; i++)
+            redisFields[i] = uniqueFields[i];
+
+        var db = await GetDatabaseAsync(cancellationToken).NoCapture();
+        var values = await AwaitAsync(db.HashGetAsync(Key, redisFields), cancellationToken).NoCapture();
+        for (var i = 0; i < uniqueFields.Count; i++)
+            result[uniqueFields[i]] = DeserializeValue(values[i]);
+
+        return result;
     }
 }
