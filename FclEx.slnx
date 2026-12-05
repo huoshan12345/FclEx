@@ -71,7 +71,6 @@
     <Project Path="test/FclEx.Core.Tests/FclEx.Core.Tests.csproj" />
     <Project Path="test/FclEx.DatabaseTesting/FclEx.DatabaseTesting.csproj" />
     <Project Path="test/FclEx.Dapper.Tests/FclEx.Dapper.Tests.csproj" />
-    <Project Path="test/FclEx.DependencyInjection.Tests/FclEx.DependencyInjection.Tests.csproj" />
     <Project Path="test/FclEx.Http.Tests/FclEx.Http.Tests.csproj" />
     <Project Path="test/FclEx.Kafka.Tests/FclEx.Kafka.Tests.csproj" />
     <Project Path="test/FclEx.NewRelic.Tests/FclEx.NewRelic.Tests.csproj" />
@@ -87,6 +86,7 @@
     <Project Path="test/FclEx.AspNetCore.Tests/FclEx.AspNetCore.Tests.csproj" />
     <Project Path="test/FclEx.Configuration.Json.Tests/FclEx.Configuration.Json.Tests.csproj" />
     <Project Path="test/FclEx.Configuration.Tests/FclEx.Configuration.Tests.csproj" />
+    <Project Path="test/FclEx.DependencyInjection.Tests/FclEx.DependencyInjection.Tests.csproj" />
     <Project Path="test/FclEx.EfCore.Tests/FclEx.EfCore.Tests.csproj" />
     <Project Path="test/FclEx.Logging.Tests/FclEx.Logging.Tests.csproj" />
     <Project Path="test/FclEx.Options.Tests/FclEx.Options.Tests.csproj" />
