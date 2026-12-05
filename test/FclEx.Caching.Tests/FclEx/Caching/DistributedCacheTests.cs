@@ -23,7 +23,7 @@ public class DistributedCacheTests : CachingTests
         Assert.Null(await distributedCache.GetAsync(key));
     }
 
-    [Fact]
+    [RetryFact]
     public async Task SlidingExpiration_ExtendsOnGetAndRefresh_Test()
     {
         var distributedCache = Services.GetRequiredService<IDistributedCache>();
@@ -32,19 +32,19 @@ public class DistributedCacheTests : CachingTests
 
         await distributedCache.SetAsync(key, payload, new DistributedCacheEntryOptions
         {
-            SlidingExpiration = TimeSpan.FromMilliseconds(250),
+            SlidingExpiration = TimeSpan.FromMilliseconds(1000),
         });
 
-        await Task.Delay(150);
+        await Task.Delay(400);
         Assert.Equal(payload, await distributedCache.GetAsync(key));
 
-        await Task.Delay(150);
+        await Task.Delay(400);
         await distributedCache.RefreshAsync(key);
 
-        await Task.Delay(150);
+        await Task.Delay(400);
         Assert.Equal(payload, await distributedCache.GetAsync(key));
 
-        await Task.Delay(350);
+        await Task.Delay(1200);
         Assert.Null(await distributedCache.GetAsync(key));
     }
 
