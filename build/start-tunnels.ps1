@@ -1,8 +1,13 @@
+param(
+  [string]$KeyFile = (Join-Path $HOME '.ssh/id_ed25519_ci_tunnel')
+)
+
 $ErrorActionPreference = 'Stop'
 
 $privateKey = $env:CI_TUNNEL_SSH_KEY
-if ([string]::IsNullOrWhiteSpace($privateKey)) {
-  throw 'CI_TUNNEL_SSH_KEY environment variable is required to start DB SSH tunnels.'
+$useEnvKey = -not [string]::IsNullOrWhiteSpace($privateKey)
+if (-not $useEnvKey -and -not (Test-Path -LiteralPath $KeyFile -PathType Leaf)) {
+  throw "Set CI_TUNNEL_SSH_KEY or provide an SSH private key at '$KeyFile' to start DB SSH tunnels."
 }
 
 $stateDir = if ($env:RUNNER_TEMP) {
@@ -17,24 +22,28 @@ if (Test-Path -LiteralPath $stateDir) {
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-$keyPath = Join-Path $stateDir 'id_ed25519_ci_tunnel'
 $knownHostsPath = Join-Path $stateDir 'known_hosts'
 $pidFilePath = Join-Path $stateDir 'pids.txt'
 
-$normalizedKey = ($privateKey -replace "`r`n", "`n").TrimEnd("`n") + "`n"
-[System.IO.File]::WriteAllText($keyPath, $normalizedKey, $utf8NoBom)
+if ($useEnvKey) {
+  $keyPath = Join-Path $stateDir 'id_ed25519_ci_tunnel'
+  $normalizedKey = ($privateKey -replace "`r`n", "`n").TrimEnd("`n") + "`n"
+  [System.IO.File]::WriteAllText($keyPath, $normalizedKey, $utf8NoBom)
 
-if ($IsWindows) {
-  $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-  & icacls $keyPath /inheritance:r /grant:r "${currentUser}:R" | Out-Null
-  if ($LASTEXITCODE -ne 0) {
-    throw "Failed to set private key ACLs on $keyPath"
+  if ($IsWindows) {
+    $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    & icacls $keyPath /inheritance:r /grant:r "${currentUser}:R" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+      throw "Failed to set private key ACLs on $keyPath"
+    }
+  } else {
+    & chmod 600 $keyPath
+    if ($LASTEXITCODE -ne 0) {
+      throw "Failed to chmod 600 $keyPath"
+    }
   }
 } else {
-  & chmod 600 $keyPath
-  if ($LASTEXITCODE -ne 0) {
-    throw "Failed to chmod 600 $keyPath"
-  }
+  $keyPath = [System.IO.Path]::GetFullPath($KeyFile)
 }
 
 $knownHosts = @(

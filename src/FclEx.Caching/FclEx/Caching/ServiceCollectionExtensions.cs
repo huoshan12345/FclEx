@@ -33,6 +33,25 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers a named <see cref="ICacheBackend"/> factory so it is available both to <see cref="ICacheManager"/>
+    /// and to composite backends such as <see cref="HybridCacheBackend"/>.
+    /// </summary>
+    public static IFclExCachingBuilder AddBackend(
+        this IFclExCachingBuilder builder,
+        string name,
+        Func<IServiceProvider, ICacheBackend> factory)
+    {
+        Check.NotNull(builder);
+        Check.NotEmpty(name);
+        Check.NotNull(factory);
+
+        var registration = new CacheBackendRegistration(name, factory);
+        builder.Services.AddSingleton(registration);
+        builder.Services.AddSingleton<ICacheBackend>(sp => registration.GetOrCreate(sp));
+        return builder;
+    }
+
+    /// <summary>
     /// Configures global <see cref="CacheManagerOptions"/>.
     /// </summary>
     public static IFclExCachingBuilder ConfigureManager(
@@ -84,13 +103,12 @@ public static class ServiceCollectionExtensions
         Check.NotNull(builder);
         Check.NotEmpty(name);
 
-        builder.Services.AddSingleton<ICacheBackend>(_ =>
+        return builder.AddBackend(name, _ =>
         {
             var options = new MemoryCacheOptions();
             configure?.Invoke(options);
             return new MemoryCacheBackend(name, options);
         });
-        return builder;
     }
 
     /// <summary>
@@ -146,5 +164,80 @@ public static class ServiceCollectionExtensions
         Check.NotNull(serializer);
         builder.Services.Replace(ServiceDescriptor.Singleton(serializer));
         return builder;
+    }
+
+    /// <summary>
+    /// Replaces the registered <see cref="ICacheBackplane"/> with <typeparamref name="TBackplane"/>.
+    /// </summary>
+    public static IFclExCachingBuilder UseBackplane<TBackplane>(this IFclExCachingBuilder builder)
+        where TBackplane : class, ICacheBackplane
+    {
+        Check.NotNull(builder);
+        builder.Services.Replace(ServiceDescriptor.Singleton<ICacheBackplane, TBackplane>());
+        return builder;
+    }
+
+    /// <summary>
+    /// Replaces the registered <see cref="ICacheBackplane"/> with the provided <paramref name="backplane"/> instance.
+    /// </summary>
+    public static IFclExCachingBuilder UseBackplane(this IFclExCachingBuilder builder, ICacheBackplane backplane)
+    {
+        Check.NotNull(builder);
+        Check.NotNull(backplane);
+        builder.Services.Replace(ServiceDescriptor.Singleton(backplane));
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers a multi-level (L1 + L2) <see cref="HybridCacheBackend"/> combining two named backends registered via
+    /// <see cref="AddBackend"/> and an optional <see cref="ICacheBackplane"/>.
+    /// </summary>
+    public static IFclExCachingBuilder AddHybridBackend(
+        this IFclExCachingBuilder builder,
+        string name,
+        string localBackendName,
+        string distributedBackendName,
+        Action<HybridCacheOptions>? configure = null)
+    {
+        Check.NotNull(builder);
+        Check.NotEmpty(name);
+        Check.NotEmpty(localBackendName);
+        Check.NotEmpty(distributedBackendName);
+
+        return builder.AddBackend(name, sp =>
+        {
+            var registrations = new Dictionary<string, CacheBackendRegistration>(StringComparer.OrdinalIgnoreCase);
+            foreach (var reg in sp.GetServices<CacheBackendRegistration>())
+            {
+                if (!string.Equals(reg.Name, name, StringComparison.OrdinalIgnoreCase))
+                    registrations[reg.Name] = reg;
+            }
+
+            if (!registrations.TryGetValue(localBackendName, out var localReg))
+                throw new InvalidOperationException($"Local cache backend '{localBackendName}' required by hybrid backend '{name}' is not registered.");
+
+            if (!registrations.TryGetValue(distributedBackendName, out var distReg))
+                throw new InvalidOperationException($"Distributed cache backend '{distributedBackendName}' required by hybrid backend '{name}' is not registered.");
+
+            var options = new HybridCacheOptions();
+            configure?.Invoke(options);
+            var backplane = options.EnableBackplane ? sp.GetService<ICacheBackplane>() : null;
+            return new HybridCacheBackend(localReg.GetOrCreate(sp), distReg.GetOrCreate(sp), options, backplane, name);
+        });
+    }
+
+    /// <summary>
+    /// Registers a multi-level (L1 + L2) <see cref="HybridCacheBackend"/> and sets it as the default cache backend.
+    /// </summary>
+    public static IFclExCachingBuilder UseHybrid(
+        this IFclExCachingBuilder builder,
+        string localBackendName,
+        string distributedBackendName,
+        Action<HybridCacheOptions>? configure = null,
+        string backendName = CacheBackendNames.Hybrid)
+    {
+        return builder
+            .AddHybridBackend(backendName, localBackendName, distributedBackendName, configure)
+            .UseDefaultBackend(backendName);
     }
 }

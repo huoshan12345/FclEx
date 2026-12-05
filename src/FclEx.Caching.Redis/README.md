@@ -6,8 +6,9 @@
 
 - `IRedisConnectionProvider` and `RedisConnectionProvider` for lazy, thread-safe `IConnectionMultiplexer` management supporting `ConfigurationOptions`, connection strings, external multiplexer factories, key prefixes, and proper disposal.
 - `RedisCacheBackend` implementing `IPrefixCacheBackend` directly on `StackExchange.Redis` with batched `MGET`, pipelined writes, and `SCAN`-based prefix clearing.
+- `RedisCacheBackplane` implementing `ICacheBackplane` over Redis Pub/Sub for multi-node `HybridCacheBackend` (L1 memory + L2 Redis) invalidation.
 - `IRedisManager` and `RedisManager` for resolving named, typed Redis collections (`IRedisHash<T>`, `IRedisList<T>`, `IRedisSet<T>`, and `IRedisSortedSet<T>`) with Redis command naming and unified `ICacheSerializer` serialization.
-- `UseRedis`, `AddRedisBackend`, and `AddFclExCachingWithRedis` dependency injection extensions.
+- `UseRedis`, `UseRedisBackplane`, `UseRedisHybrid`, `AddRedisBackend`, `AddFclExCachingWithRedis`, and `AddFclExCachingWithRedisHybrid` dependency injection extensions.
 
 ## Usage Notes
 

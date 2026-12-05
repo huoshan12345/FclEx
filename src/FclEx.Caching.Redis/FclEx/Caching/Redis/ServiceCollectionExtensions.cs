@@ -8,7 +8,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Configures Redis as the default <see cref="ICacheBackend"/> and registers <see cref="IRedisConnectionProvider"/> and <see cref="IRedisManager"/>.
     /// </summary>
-    /// <param name="builder">The caching builder returned by <c>AddFclExCaching</c>.</param>
+    /// <param name="builder">The caching builder passed to <c>AddFclExCaching</c>.</param>
     /// <param name="configure">Callback to configure <see cref="RedisOptions"/>.</param>
     /// <param name="backendName">The backend name. Defaults to <see cref="RedisBackendNames.Redis"/>.</param>
     /// <returns>The same <see cref="IFclExCachingBuilder"/> for chaining.</returns>
@@ -27,12 +27,50 @@ public static class ServiceCollectionExtensions
 
         services.TryAddSingleton<IRedisConnectionProvider, RedisConnectionProvider>();
         services.TryAddSingleton<IRedisManager, RedisManager>();
-        services.AddSingleton<ICacheBackend>(sp => new RedisCacheBackend(
+
+        builder.AddBackend(backendName, sp => new RedisCacheBackend(
             sp.GetRequiredService<IRedisConnectionProvider>(),
             sp.GetRequiredService<ICacheSerializer>(),
             backendName));
 
         return builder.UseDefaultBackend(backendName);
+    }
+
+    /// <summary>
+    /// Registers <see cref="RedisCacheBackplane"/> as the <see cref="ICacheBackplane"/> using the registered <see cref="IRedisConnectionProvider"/>.
+    /// </summary>
+    public static IFclExCachingBuilder UseRedisBackplane(
+        this IFclExCachingBuilder builder,
+        string? channelName = null)
+    {
+        Check.NotNull(builder);
+        builder.Services.Replace(ServiceDescriptor.Singleton<ICacheBackplane>(sp =>
+            new RedisCacheBackplane(sp.GetRequiredService<IRedisConnectionProvider>(), channelName)));
+        return builder;
+    }
+
+    /// <summary>
+    /// Configures multi-level (L1 in-memory + L2 Redis) caching with Redis Pub/Sub backplane invalidation
+    /// as the default cache backend, while also registering <see cref="IRedisManager"/>.
+    /// </summary>
+    public static IFclExCachingBuilder UseRedisHybrid(
+        this IFclExCachingBuilder builder,
+        Action<RedisOptions> configureRedis,
+        Action<HybridCacheOptions>? configureHybrid = null,
+        string? backplaneChannel = null,
+        string redisBackendName = RedisBackendNames.Redis,
+        string localBackendName = CacheBackendNames.Memory,
+        string hybridBackendName = CacheBackendNames.Hybrid)
+    {
+        Check.NotNull(builder);
+        Check.NotNull(configureRedis);
+        Check.NotEmpty(redisBackendName);
+        Check.NotEmpty(localBackendName);
+        Check.NotEmpty(hybridBackendName);
+
+        builder.UseRedis(configureRedis, redisBackendName);
+        builder.UseRedisBackplane(backplaneChannel);
+        return builder.UseHybrid(localBackendName, redisBackendName, configureHybrid, hybridBackendName);
     }
 
     /// <summary>
@@ -48,15 +86,13 @@ public static class ServiceCollectionExtensions
         Check.NotEmpty(backendName);
         Check.NotNull(configure);
 
-        builder.Services.AddSingleton<ICacheBackend>(sp =>
+        return builder.AddBackend(backendName, sp =>
         {
             var options = new RedisOptions();
             configure(options);
             var connectionProvider = new RedisConnectionProvider(options, sp);
             return new OwnedRedisCacheBackend(connectionProvider, sp.GetRequiredService<ICacheSerializer>(), backendName);
         });
-
-        return builder;
     }
 
     /// <summary>
@@ -77,6 +113,29 @@ public static class ServiceCollectionExtensions
                 builder.ConfigureManager(configureCacheManager);
 
             builder.UseRedis(configureRedis, backendName);
+        });
+    }
+
+    /// <summary>
+    /// Registers <c>FclEx.Caching</c> configured with multi-level (L1 in-memory + L2 Redis + Redis Pub/Sub backplane)
+    /// caching as the default backend along with <see cref="IRedisManager"/>.
+    /// </summary>
+    public static IServiceCollection AddFclExCachingWithRedisHybrid(
+        this IServiceCollection services,
+        Action<RedisOptions> configureRedis,
+        Action<HybridCacheOptions>? configureHybrid = null,
+        Action<CacheManagerOptions>? configureCacheManager = null,
+        string? backplaneChannel = null)
+    {
+        Check.NotNull(services);
+        Check.NotNull(configureRedis);
+
+        return services.AddFclExCaching(builder =>
+        {
+            if (configureCacheManager is not null)
+                builder.ConfigureManager(configureCacheManager);
+
+            builder.UseRedisHybrid(configureRedis, configureHybrid, backplaneChannel);
         });
     }
 

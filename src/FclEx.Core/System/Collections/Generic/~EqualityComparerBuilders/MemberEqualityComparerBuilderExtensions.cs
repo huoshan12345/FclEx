@@ -1,11 +1,11 @@
-using static System.Reflection.DataMemberFlags;
-
 namespace System.Collections.Generic;
 
 public static class MemberEqualityComparerBuilderExtensions
 {
-    public static MemberEqualityComparerBuilder<T> Add<T, TMember>(this MemberEqualityComparerBuilder<T> builder,
-        string name, IEqualityComparer<TMember>? memberComparer)
+    public static MemberEqualityComparerBuilder<T> Add<T, TMember>(
+        this MemberEqualityComparerBuilder<T> builder,
+        string name,
+        IEqualityComparer<TMember>? memberComparer)
     {
         var member = typeof(T).GetRequiredDataMember(name);
         var paramExp = Expression.Parameter(typeof(T));
@@ -31,7 +31,9 @@ public static class MemberEqualityComparerBuilderExtensions
         });
     }
 
-    public static MemberEqualityComparerBuilder<T> Add<T>(this MemberEqualityComparerBuilder<T> builder, params IEnumerable<MemberInfo> members)
+    public static MemberEqualityComparerBuilder<T> Add<T>(
+        this MemberEqualityComparerBuilder<T> builder,
+        params IEnumerable<MemberInfo> members)
     {
         var type = typeof(T);
         var addMethod = GetAddMethod(type);
@@ -55,32 +57,52 @@ public static class MemberEqualityComparerBuilderExtensions
         return builder;
     }
 
-    public static MemberEqualityComparerBuilder<T> Add<T>(this MemberEqualityComparerBuilder<T> builder, params IEnumerable<string> names)
+    public static MemberEqualityComparerBuilder<T> Add<T>(
+        this MemberEqualityComparerBuilder<T> builder,
+        params IEnumerable<string> names)
     {
         var type = typeof(T);
         return builder.Add(names.Select(type.GetRequiredDataMember));
     }
 
-    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(this MemberEqualityComparerBuilder<T> builder,
+    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder)
+    {
+        return builder.AddAllDataMembers(false);
+    }
+
+    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
         params IEnumerable<MemberInfo> excludeMembers)
     {
         return builder.AddAllDataMembers(false, excludeMembers);
     }
 
-    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(this MemberEqualityComparerBuilder<T> builder,
+    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
         params IEnumerable<string> excludeMemberNames)
     {
         return builder.AddAllDataMembers(false, excludeMemberNames);
     }
 
-    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(this MemberEqualityComparerBuilder<T> builder,
+    public static MemberEqualityComparerBuilder<T> AddAllPublicDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
         params Expression<Func<T, object?>>[] members)
     {
         return builder.AddAllDataMembers(false, members);
     }
 
-    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(this MemberEqualityComparerBuilder<T> builder,
-        bool includeNonPublic = false, params IEnumerable<MemberInfo> excludeMembers)
+    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
+        bool includeNonPublic = false)
+    {
+        return builder.AddAllDataMembers(includeNonPublic, Array.Empty<MemberInfo>());
+    }
+
+    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
+        bool includeNonPublic = false,
+        params IEnumerable<MemberInfo> excludeMembers)
     {
         var flags = includeNonPublic
             ? DataMemberFlags.ReadableInstance
@@ -93,15 +115,19 @@ public static class MemberEqualityComparerBuilderExtensions
         return builder.Add(members);
     }
 
-    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(this MemberEqualityComparerBuilder<T> builder,
-        bool includeNonPublic = false, params IEnumerable<string> excludeMemberNames)
+    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
+        bool includeNonPublic = false,
+        params IEnumerable<string> excludeMemberNames)
     {
         var type = typeof(T);
         return builder.AddAllDataMembers(includeNonPublic, excludeMemberNames.Select(m => type.GetRequiredDataMember(m).MemberInfo));
     }
 
-    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(this MemberEqualityComparerBuilder<T> builder,
-        bool includeNonPublic = false, params Expression<Func<T, object?>>[] excludeMembers)
+    public static MemberEqualityComparerBuilder<T> AddAllDataMembers<T>(
+        this MemberEqualityComparerBuilder<T> builder,
+        bool includeNonPublic = false,
+        params Expression<Func<T, object?>>[] excludeMembers)
     {
         var memberInfos = excludeMembers.SelectMany(Expression.GetDataMembers);
         return builder.AddAllDataMembers(includeNonPublic, memberInfos);

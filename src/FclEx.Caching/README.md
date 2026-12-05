@@ -7,6 +7,7 @@ Cache abstractions, in-memory backend, named typed cache managers, System.Text.J
 - `CacheValue<T>` and `CacheEntryOptions` for allocation-free lookup results, optional negative (null) caching, and expiration jitter.
 - `ICache`, `ICache<T>`, `ISyncCache`, `ISyncCache<T>`, and `ICacheManager` for named, prefix-scoped cache access with in-process single-flight coalescing.
 - `ICacheBackend`, `ISyncCacheBackend`, and `IPrefixCacheBackend` backend contracts along with the built-in `MemoryCacheBackend` backed by `Microsoft.Extensions.Caching.Memory`.
+- `HybridCacheBackend`, `HybridCacheOptions`, and `ICacheBackplane` for multi-level (L1 + L2) caching with optional cross-node L1 invalidation broadcasts.
 - `ICacheSerializer` and `SystemTextJsonCacheSerializer` built on `System.Text.Json` and `JsonHelper.DefaultOptions`.
 - `DistributedCache` adapting `ICacheManager` to `Microsoft.Extensions.Caching.Distributed.IDistributedCache` with sliding and absolute expiration support.
 - `MemoryCacheStore` for lightweight standalone in-memory caching without dependency injection.
