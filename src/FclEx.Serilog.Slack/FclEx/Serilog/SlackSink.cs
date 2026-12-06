@@ -44,7 +44,7 @@ public class SlackSink : IBatchedLogEventSink
     internal static ISlackApiClient CreateApiClient(string token)
     {
         return new ServiceCollection()
-            .AddSlackNetExt(m => m.UseApiToken(token))
+            .AddFclExSlackNet(m => m.UseApiToken(token))
             .BuildServiceProvider()
             .GetRequiredService<ISlackApiClient>();
     }

@@ -38,7 +38,7 @@ public class SlackTestsFixture : CoreTestsFixture
 
     public static readonly IServiceProvider Services = new ServiceCollection()
         .AddSingleton(SlackConfig)
-        .AddSlackNetExt(c => c.UseApiToken(SlackConfig.BotToken))
+        .AddFclExSlackNet(c => c.UseApiToken(SlackConfig.BotToken))
         .BuildServiceProvider();
 
     public static ISlackApiClient SlackApi => Services.GetRequiredService<ISlackApiClient>();

@@ -4,40 +4,46 @@ public static class ServiceCollectionExtensions
 {
     public const string HttpClientName = nameof(SlackNet);
 
-    /// <summary>
-    /// Adds SlackNet services to the IServiceCollection with optional configuration and HttpClient options.
-    /// </summary>
-    /// <param name="services"></param>
-    /// <param name="configure"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
-    public static IServiceCollection AddSlackNetExt(
+    public static IServiceCollection AddFclExSlackNet(
         this IServiceCollection services,
         Action<ServiceCollectionSlackServiceConfiguration>? configure = null,
-        HttpClientOptions? options = null)
+        HttpClientOptions? options = null,
+        string? httpClientName = null)
     {
+        Check.NotNull(services);
+        var clientName = ResolveHttpClientName(httpClientName);
+
         return services
-            .AddHttpClientWithPolly(HttpClientName, options)
+            .AddHttpClientWithPolly(clientName, options)
             .Services
             .AddSlackNet(c =>
             {
-                c.UseHttpClient(m => m.CreateHttpClient(HttpClientName));
+                c.UseHttpClient(m => m.CreateHttpClient(clientName));
                 configure?.Invoke(c);
             });
     }
 
-    public static IServiceCollection AddSlackNetAspNet(
+    public static IServiceCollection AddFclExSlackNetAspNet(
         this IServiceCollection services,
         Action<AspNetSlackServiceConfiguration>? configure = null,
-        HttpClientOptions? options = null)
+        HttpClientOptions? options = null,
+        string? httpClientName = null)
     {
+        Check.NotNull(services);
+        var clientName = ResolveHttpClientName(httpClientName);
+
         return services
-            .AddHttpClientWithPolly(HttpClientName, options)
+            .AddHttpClientWithPolly(clientName, options)
             .Services
             .AddSlackNet(c =>
             {
-                c.UseHttpClient(m => m.CreateHttpClient(HttpClientName));
+                c.UseHttpClient(m => m.CreateHttpClient(clientName));
                 configure?.Invoke(c);
             });
+    }
+
+    private static string ResolveHttpClientName(string? httpClientName)
+    {
+        return httpClientName is null ? HttpClientName : Check.NotEmpty(httpClientName);
     }
 }
