@@ -7,6 +7,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\FclEx.Http\FclEx.Http.csproj" />
     <ProjectReference Include="..\FclEx.Logging\FclEx.Logging.csproj" />
     <ProjectReference Include="..\FclEx.Options\FclEx.Options.csproj" />
