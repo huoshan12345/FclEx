@@ -33,7 +33,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task<CacheValue<T>> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         var db = await _connectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken).NoCapture();
         var value = await AwaitAsync(db.StringGetAsync(key), cancellationToken).NoCapture();
         return Deserialize<T>(value);
@@ -42,7 +42,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         ValidateExpiration(expiration);
 
         var db = await _connectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken).NoCapture();
@@ -53,7 +53,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task<bool> TryAddAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         ValidateExpiration(expiration);
 
         var db = await _connectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken).NoCapture();
@@ -64,7 +64,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task<CacheValue<object?>> GetAsync(string key, Type valueType, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(valueType);
 
         var db = await _connectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken).NoCapture();
@@ -77,7 +77,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task SetAsync(string key, object? value, Type valueType, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(valueType);
         ValidateExpiration(expiration);
 
@@ -89,7 +89,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task<bool> RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         var db = await _connectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken).NoCapture();
         return await AwaitAsync(db.KeyDeleteAsync(key), cancellationToken).NoCapture();
     }
@@ -97,7 +97,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
     /// <inheritdoc />
     public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         var db = await _connectionProvider.GetDatabaseAsync(cancellationToken: cancellationToken).NoCapture();
         return await AwaitAsync(db.KeyExistsAsync(key), cancellationToken).NoCapture();
     }
@@ -113,7 +113,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var key in keys)
         {
-            Check.NotEmpty(key);
+            Check.NotNull(key);
             if (seen.Add(key))
                 uniqueKeys.Add(key);
         }
@@ -153,7 +153,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
 
         foreach (var item in entries)
         {
-            Check.NotEmpty(item.Key);
+            Check.NotNull(item.Key);
             tasks.Add(batch.StringSetAsync(item.Key, Serialize(item.Value), ToExpiration(expiration)));
         }
 
@@ -170,7 +170,7 @@ public sealed class RedisCacheBackend : IPrefixCacheBackend
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var key in keys)
         {
-            Check.NotEmpty(key);
+            Check.NotNull(key);
             if (seen.Add(key))
                 redisKeys.Add(key);
         }

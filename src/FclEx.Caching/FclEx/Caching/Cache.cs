@@ -49,7 +49,7 @@ internal class Cache : ICache
 
     protected string FormatKey(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         var normalized = FrozenOptions.OnlyUseLowerCase ? key.ToLowerInvariant() : key;
         return Prefix.Length == 0 ? normalized : Prefix + normalized;
     }

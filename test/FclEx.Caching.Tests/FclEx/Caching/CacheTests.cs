@@ -236,4 +236,65 @@ public class CacheTests : CachingTests
         var miss = await cache.TryGetAsync("does-not-exist");
         Assert.False(miss.HasValue);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmptyKey_IsAllowed_And_NullKey_Throws_Test(bool usePrefix)
+    {
+        var services = new ServiceCollection()
+            .AddFclExCaching(caching =>
+            {
+                caching.ConfigureCache("empty-key-cache", c => c.UsePrefix = usePrefix);
+            })
+            .BuildServiceProvider();
+
+        var manager = services.GetRequiredService<ICacheManager>();
+        var cache = manager.GetSyncCache<string>("empty-key-cache");
+
+        // Async operations with empty key
+        Assert.False(await cache.ExistsAsync(string.Empty));
+        var created = await cache.GetOrCreateAsync(string.Empty, (k, _) => Task.FromResult($"val:{k}"));
+        Assert.Equal("val:", created);
+        Assert.True(await cache.ExistsAsync(string.Empty));
+        Assert.Equal("val:", (await cache.GetAsync(string.Empty)).Value);
+        Assert.False(await cache.TryAddAsync(string.Empty, "other"));
+
+        var untypedHit = await cache.GetAsync(string.Empty, typeof(string));
+        Assert.True(untypedHit.HasValue);
+        Assert.Equal("val:", untypedHit.Value);
+
+        await cache.SetAsync(string.Empty, "updated", typeof(string));
+        Assert.Equal("updated", (await cache.GetAsync(string.Empty)).Value);
+
+        var many = await cache.GetManyAsync([string.Empty, "missing"]);
+        Assert.Equal("updated", many[string.Empty].Value);
+        Assert.False(many["missing"].HasValue);
+
+        Assert.Equal(1, await cache.RemoveManyAsync([string.Empty]));
+        Assert.False(await cache.ExistsAsync(string.Empty));
+
+        await cache.SetManyAsync(new Dictionary<string, string> { [string.Empty] = "batch" });
+        Assert.Equal("batch", (await cache.GetAsync(string.Empty)).Value);
+        Assert.True(await cache.RemoveAsync(string.Empty));
+
+        // Sync operations with empty key
+        Assert.True(cache.TryAdd(string.Empty, "sync-val"));
+        Assert.True(cache.Exists(string.Empty));
+        Assert.Equal("sync-val", cache.Get(string.Empty).Value);
+        Assert.Equal("sync-val", cache.Get(string.Empty, typeof(string)).Value);
+        cache.Set(string.Empty, "sync-updated");
+        Assert.Equal("sync-updated", cache.GetMany([string.Empty])[string.Empty].Value);
+        Assert.True(cache.Remove(string.Empty));
+        Assert.Equal("from-factory", cache.GetOrCreate(string.Empty, _ => "from-factory"));
+        Assert.Equal(1, cache.RemoveMany([string.Empty]));
+
+        // Null key still throws ArgumentNullException
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.GetAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.SetAsync(null!, "v"));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.ExistsAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.RemoveAsync(null!));
+        Assert.Throws<ArgumentNullException>(() => cache.Get(null!));
+        Assert.Throws<ArgumentNullException>(() => cache.Set(null!, "v"));
+    }
 }

@@ -97,4 +97,41 @@ public class RedisCacheTests(RedisTestsFixture fixture) : RedisTests(fixture)
         foreach (var key in keys)
             Assert.False(await cache.ExistsAsync(key, CancellationToken));
     }
+
+    [RetryFact]
+    public async Task EmptyKey_IsAllowed_And_NullKey_Throws_Test()
+    {
+        var cache = CacheManager.GetCache<string>(Fixture.GetCacheFullName(nameof(EmptyKey_IsAllowed_And_NullKey_Throws_Test)));
+        await cache.RemoveAsync(string.Empty, CancellationToken);
+
+        Assert.False(await cache.ExistsAsync(string.Empty, CancellationToken));
+        Assert.True(await cache.TryAddAsync(string.Empty, "v1", cancellationToken: CancellationToken));
+        Assert.False(await cache.TryAddAsync(string.Empty, "v2", cancellationToken: CancellationToken));
+        Assert.True(await cache.ExistsAsync(string.Empty, CancellationToken));
+
+        var hit = await cache.GetAsync(string.Empty, CancellationToken);
+        Assert.True(hit.HasValue);
+        Assert.Equal("v1", hit.Value);
+
+        var many = await cache.GetManyAsync([string.Empty, "missing"], CancellationToken);
+        Assert.Equal("v1", many[string.Empty].Value);
+        Assert.False(many["missing"].HasValue);
+
+        await cache.SetManyAsync(new Dictionary<string, string> { [string.Empty] = "v3" }, cancellationToken: CancellationToken);
+        Assert.Equal("v3", (await cache.GetAsync(string.Empty, CancellationToken)).Value);
+
+        Assert.Equal(1, await cache.RemoveManyAsync([string.Empty], CancellationToken));
+        Assert.False(await cache.ExistsAsync(string.Empty, CancellationToken));
+
+        var created = await cache.GetOrCreateAsync(string.Empty, (k, _) => Task.FromResult($"created:{k}"), cancellationToken: CancellationToken);
+        Assert.Equal("created:", created);
+        Assert.True(await cache.RemoveAsync(string.Empty, CancellationToken));
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.GetAsync(null!, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.SetAsync(null!, "v", cancellationToken: CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.ExistsAsync(null!, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => cache.RemoveAsync(null!, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => RedisBackend.GetAsync<string>(null!, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => RedisBackend.SetAsync(null!, "v", TimeSpan.FromMinutes(1), CancellationToken));
+    }
 }
