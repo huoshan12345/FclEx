@@ -1,6 +1,6 @@
 namespace FclEx.Slack;
 
-public class ChatApiTest : SlackTests
+public class ChatApiTests : SlackTests
 {
     private const int MaxWidthOfCodeBlock = 88;
     private static readonly string Channel = SlackChannels.MonitoringLogTest.Name;
