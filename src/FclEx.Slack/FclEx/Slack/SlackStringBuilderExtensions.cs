@@ -19,7 +19,7 @@ public static class SlackStringBuilderExtensions
         builder.Append("<!date^");
         builder.Append(dateTime.ToUnixTimeSeconds().ToString());
         builder.Append("^{date_num} {time}|");
-        builder.Append(dateTime.ToString("yyyy-MM-dd HH:mm:ss zzz"));
+        builder.Append(dateTime.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
         builder.Append('>');
         return builder;
     }
