@@ -1,4 +1,4 @@
-namespace FclEx.AspNetCore;
+namespace FclEx.Http;
 
 public class JsonWebTokenExtensionsTests
 {

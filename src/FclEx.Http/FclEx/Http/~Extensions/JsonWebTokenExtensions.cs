@@ -1,4 +1,7 @@
-namespace FclEx.AspNetCore;
+using Duende.IdentityModel;
+using Microsoft.IdentityModel.JsonWebTokens;
+
+namespace FclEx.Http;
 
 /// <summary>
 /// Extensions for reading OAuth/OIDC data from JSON web tokens.
