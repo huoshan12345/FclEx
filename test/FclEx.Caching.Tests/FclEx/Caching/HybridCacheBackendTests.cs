@@ -172,4 +172,37 @@ public class HybridCacheBackendTests
         Assert.True(hit.HasValue);
         Assert.Equal("v", hit.Value);
     }
+
+    [Fact]
+    public async Task EmptyKey_IsAllowed_And_NullKey_Throws_Test()
+    {
+        using var sharedL2 = new MemoryCacheBackend("l2");
+        using var backplane = new InProcessBackplane();
+        using var nodeAL1 = new MemoryCacheBackend("l1-a");
+        using var nodeBL1 = new MemoryCacheBackend("l1-b");
+
+        await using var nodeA = new HybridCacheBackend(nodeAL1, sharedL2, new HybridCacheOptions { LocalExpiration = TimeSpan.FromMinutes(5) }, backplane);
+        await using var nodeB = new HybridCacheBackend(nodeBL1, sharedL2, new HybridCacheOptions { LocalExpiration = TimeSpan.FromMinutes(5) }, backplane);
+
+        await nodeA.InitializeAsync();
+        await nodeB.InitializeAsync();
+
+        Assert.True(await nodeA.TryAddAsync(string.Empty, "v1", TimeSpan.FromMinutes(5)));
+        Assert.True(await nodeB.ExistsAsync(string.Empty));
+        Assert.Equal("v1", (await nodeB.GetAsync<string>(string.Empty)).Value);
+        Assert.True(nodeBL1.Exists(string.Empty));
+
+        await nodeA.SetAsync(string.Empty, "v2", TimeSpan.FromMinutes(5));
+        Assert.False(nodeBL1.Exists(string.Empty));
+        Assert.Equal("v2", (await nodeB.GetManyAsync<string>([string.Empty]))[string.Empty].Value);
+
+        Assert.True(await nodeA.RemoveAsync(string.Empty));
+        Assert.False(nodeBL1.Exists(string.Empty));
+        Assert.False((await nodeB.GetAsync<string>(string.Empty)).HasValue);
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => nodeA.GetAsync<string>(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => nodeA.SetAsync(null!, "v", TimeSpan.FromMinutes(1)));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => nodeA.ExistsAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => nodeA.RemoveAsync(null!));
+    }
 }

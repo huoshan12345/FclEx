@@ -31,24 +31,12 @@
   <Folder Name="/src/">
     <File Path="src/Directory.Build.props" />
     <File Path="src/Directory.Build.targets" />
-    <Project Path="src/FclEx.Abp/FclEx.Abp.csproj" />
     <Project Path="src/FclEx.Aop/FclEx.Aop.csproj" />
     <Project Path="src/FclEx.Caching.Redis/FclEx.Caching.Redis.csproj" />
     <Project Path="src/FclEx.Caching/FclEx.Caching.csproj" />
     <Project Path="src/FclEx.Core/FclEx.Core.csproj" />
-    <Project Path="src/FclEx.Dapper/FclEx.Dapper.csproj" />
     <Project Path="src/FclEx.Http/FclEx.Http.csproj" />
-    <Project Path="src/FclEx.Kafka/FclEx.Kafka.csproj" />
-    <Project Path="src/FclEx.NewRelic/FclEx.NewRelic.csproj" />
-    <Project Path="src/FclEx.NewtonsoftJson/FclEx.NewtonsoftJson.csproj" />
-    <Project Path="src/FclEx.RabbitMQ/FclEx.RabbitMQ.csproj" />
-    <Project Path="src/FclEx.Serilog.Slack/FclEx.Serilog.Slack.csproj" />
-    <Project Path="src/FclEx.Serilog/FclEx.Serilog.csproj" />
-    <Project Path="src/FclEx.Slack/FclEx.Slack.csproj" />
     <Project Path="src/FclEx.SourceGenerator/FclEx.SourceGenerator.csproj" />
-    <Project Path="src/FclEx.Xunit.v3.SourceGenerator/FclEx.Xunit.v3.SourceGenerator.csproj" />
-    <Project Path="src/FclEx.Xunit.v3/FclEx.Xunit.v3.csproj" />
-    <Project Path="src/FclEx.YamlDotNet/FclEx.YamlDotNet.csproj" />
   </Folder>
   <Folder Name="/src/Microsoft.Extensions/">
     <Project Path="src/FclEx.AspNetCore.Testing/FclEx.AspNetCore.Testing.csproj" />
@@ -60,27 +48,30 @@
     <Project Path="src/FclEx.Logging/FclEx.Logging.csproj" />
     <Project Path="src/FclEx.Options/FclEx.Options.csproj" />
   </Folder>
+  <Folder Name="/src/ThirdParty/">
+    <Project Path="src/FclEx.Abp/FclEx.Abp.csproj" />
+    <Project Path="src/FclEx.Dapper/FclEx.Dapper.csproj" />
+    <Project Path="src/FclEx.Kafka/FclEx.Kafka.csproj" />
+    <Project Path="src/FclEx.NewRelic/FclEx.NewRelic.csproj" />
+    <Project Path="src/FclEx.NewtonsoftJson/FclEx.NewtonsoftJson.csproj" />
+    <Project Path="src/FclEx.RabbitMQ/FclEx.RabbitMQ.csproj" />
+    <Project Path="src/FclEx.Serilog.Slack/FclEx.Serilog.Slack.csproj" />
+    <Project Path="src/FclEx.Serilog/FclEx.Serilog.csproj" />
+    <Project Path="src/FclEx.Slack/FclEx.Slack.csproj" />
+    <Project Path="src/FclEx.Xunit.v3.SourceGenerator/FclEx.Xunit.v3.SourceGenerator.csproj" />
+    <Project Path="src/FclEx.Xunit.v3/FclEx.Xunit.v3.csproj" />
+    <Project Path="src/FclEx.YamlDotNet/FclEx.YamlDotNet.csproj" />
+  </Folder>
   <Folder Name="/test/">
     <File Path="test/.editorconfig" />
     <File Path="test/Directory.Build.props" />
     <File Path="test/Directory.Build.targets" />
-    <Project Path="test/FclEx.Abp.Tests/FclEx.Abp.Tests.csproj" />
     <Project Path="test/FclEx.Aop.Tests/FclEx.Aop.Tests.csproj" />
     <Project Path="test/FclEx.Caching.Redis.Tests/FclEx.Caching.Redis.Tests.csproj" />
     <Project Path="test/FclEx.Caching.Tests/FclEx.Caching.Tests.csproj" />
     <Project Path="test/FclEx.Core.Tests/FclEx.Core.Tests.csproj" />
     <Project Path="test/FclEx.DatabaseTesting/FclEx.DatabaseTesting.csproj" />
-    <Project Path="test/FclEx.Dapper.Tests/FclEx.Dapper.Tests.csproj" />
     <Project Path="test/FclEx.Http.Tests/FclEx.Http.Tests.csproj" />
-    <Project Path="test/FclEx.Kafka.Tests/FclEx.Kafka.Tests.csproj" />
-    <Project Path="test/FclEx.NewRelic.Tests/FclEx.NewRelic.Tests.csproj" />
-    <Project Path="test/FclEx.NewtonsoftJson.Tests/FclEx.NewtonsoftJson.Tests.csproj" />
-    <Project Path="test/FclEx.RabbitMQ.Tests/FclEx.RabbitMQ.Tests.csproj" />
-    <Project Path="test/FclEx.Serilog.Slack.Tests/FclEx.Serilog.Slack.Tests.csproj" />
-    <Project Path="test/FclEx.Serilog.Tests/FclEx.Serilog.Tests.csproj" />
-    <Project Path="test/FclEx.Slack.Tests/FclEx.Slack.Tests.csproj" />
-    <Project Path="test/FclEx.Xunit.v3.Tests/FclEx.Xunit.v3.Tests.csproj" />
-    <Project Path="test/FclEx.YamlDotNet.Tests/FclEx.YamlDotNet.Tests.csproj" />
   </Folder>
   <Folder Name="/test/Microsoft.Extensions/">
     <Project Path="test/FclEx.AspNetCore.Tests/FclEx.AspNetCore.Tests.csproj" />
@@ -90,5 +81,18 @@
     <Project Path="test/FclEx.EfCore.Tests/FclEx.EfCore.Tests.csproj" />
     <Project Path="test/FclEx.Logging.Tests/FclEx.Logging.Tests.csproj" />
     <Project Path="test/FclEx.Options.Tests/FclEx.Options.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ThirdParty/">
+    <Project Path="test/FclEx.Abp.Tests/FclEx.Abp.Tests.csproj" />
+    <Project Path="test/FclEx.Dapper.Tests/FclEx.Dapper.Tests.csproj" />
+    <Project Path="test/FclEx.Kafka.Tests/FclEx.Kafka.Tests.csproj" />
+    <Project Path="test/FclEx.NewRelic.Tests/FclEx.NewRelic.Tests.csproj" />
+    <Project Path="test/FclEx.NewtonsoftJson.Tests/FclEx.NewtonsoftJson.Tests.csproj" />
+    <Project Path="test/FclEx.RabbitMQ.Tests/FclEx.RabbitMQ.Tests.csproj" />
+    <Project Path="test/FclEx.Serilog.Slack.Tests/FclEx.Serilog.Slack.Tests.csproj" />
+    <Project Path="test/FclEx.Serilog.Tests/FclEx.Serilog.Tests.csproj" />
+    <Project Path="test/FclEx.Slack.Tests/FclEx.Slack.Tests.csproj" />
+    <Project Path="test/FclEx.Xunit.v3.Tests/FclEx.Xunit.v3.Tests.csproj" />
+    <Project Path="test/FclEx.YamlDotNet.Tests/FclEx.YamlDotNet.Tests.csproj" />
   </Folder>
 </Solution>

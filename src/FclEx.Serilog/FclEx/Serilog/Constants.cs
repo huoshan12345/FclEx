@@ -7,4 +7,6 @@ public static class Constants
     public const string DefaultOutputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss zzz} {Level:u3}] [{SourceContext}] {Message:l}{NewLine}{Exception}";
     /// <summary>Serilog's SourceContext property name, used for logger categories and source filtering.</summary>
     public const string SourceContext = global::Serilog.Core.Constants.SourceContextPropertyName;
+    /// <summary>The application name property emitted by <see cref="LogEnricher"/> and consumed by application-aware sinks.</summary>
+    public const string Application = nameof(Application);
 }

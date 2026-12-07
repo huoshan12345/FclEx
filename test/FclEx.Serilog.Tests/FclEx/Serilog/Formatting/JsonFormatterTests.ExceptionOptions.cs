@@ -59,6 +59,31 @@ public partial class JsonFormatterTests
         Assert.Equal(expected, document.RootElement.GetProperty("@x")[0].GetString());
     }
 
+    [Fact]
+    public void FormatExceptionLines_MatchesJsonFormatterOutput_Test()
+    {
+        var inner = new ArgumentException("bad arg").SetStackTrace("at Foo.Bar(String s)\nat Foo.Baz(Int32 n)");
+        var outer = new InvalidOperationException("outer boom", inner).SetStackTrace("at App.Run(CancellationToken ct)");
+        var options = new ExceptionFormatOptions
+        {
+            MaxMessageLength = 8,
+            IndexPolicy = ExceptionIndexPolicy.Always,
+            OmitParametersInStackTrace = true,
+            OmitMessageIfExists = true,
+        };
+
+        var lines = JsonFormatter.FormatExceptionLines(outer, "unrelated", options);
+
+        var formatter = new JsonFormatter(new JsonFormatterOptions { ExceptionFormatOptions = options });
+        using var output = new StringWriter();
+        formatter.Format(SerilogHelper.CreateLogEvent(LogEventLevel.Error, outer, "unrelated"), output);
+        using var document = JsonDocument.Parse(output.ToString());
+        var expected = document.RootElement.GetProperty("@x").EnumerateArray().Select(e => e.GetString()!).ToList();
+
+        Assert.Equal(expected, lines);
+        Assert.Throws<ArgumentNullException>(() => JsonFormatter.FormatExceptionLines(null!));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

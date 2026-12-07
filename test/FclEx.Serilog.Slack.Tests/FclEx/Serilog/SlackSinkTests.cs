@@ -1,9 +1,23 @@
+using Serilog;
+using Serilog.Core;
 using Serilog.Events;
 
 namespace FclEx.Serilog;
 
 public class SlackSinkTests : SlackTests
 {
+    private static readonly Logger DefaultLogger = new LoggerConfiguration().CreateLogger();
+
+    [MessageTemplateFormatMethod("messageTemplate")]
+    private static LogEvent CreateLogEvent(LogEventLevel level, Exception? ex, string messageTemplate, params object?[] propertyValues)
+    {
+        Assert.True(DefaultLogger.BindMessageTemplate(messageTemplate, propertyValues, out var template, out var properties));
+        properties = properties.Append(new(Constants.SourceContext, new ScalarValue(nameof(SlackSinkTests))));
+        var date = DateTime.UtcNow.Date;
+        var time = Random.Shared.NextDateTime(date, date.AddDays(1));
+        return new LogEvent(time, level, ex, template, properties);
+    }
+
     [Fact(Explicit = true)]
     public async Task EmitBatchAsync_Test()
     {
@@ -13,10 +27,10 @@ public class SlackSinkTests : SlackTests
         var writer = new StringWriter();
         using var x = writer.SetSelfLog();
 
-        var sink = new SlackSink(SlackTestsFixture.SlackConfig.BotToken, channel.Name);
+        using var sink = new SlackSink(SlackTestsFixture.SlackConfig.BotToken, channel.Name);
         var ex = new Exception("test error").SetStackTrace("random stack trace");
         var events = Enumerable.Range(1, 2)
-            .Select(m => LogEventExtensionsTests.CreateLogEvent(LogEventLevel.Information, ex, "Message {Index}", m))
+            .Select(m => CreateLogEvent(LogEventLevel.Information, ex, "Message {Index}", m))
             .ToArray();
 
         await sink.EmitBatchAsync(events);

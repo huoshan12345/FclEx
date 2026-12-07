@@ -26,7 +26,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public byte[]? Get(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         if (Cache is ISyncCache<DistributedCacheEntry> syncCache)
         {
             var result = syncCache.Get(key);
@@ -55,7 +55,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public async Task<byte[]?> GetAsync(string key, CancellationToken token = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         var result = await Cache.GetAsync(key, token).NoCapture();
         if (!result.HasValue || result.Value is null)
             return null;
@@ -79,7 +79,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public void Set(string key, byte[] value, DistributedCacheEntryOptions options)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(value);
 
         var (entry, ttl, alreadyExpired) = BuildEntry(value, options, DateTimeOffset.UtcNow);
@@ -101,7 +101,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public async Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(value);
 
         var (entry, ttl, alreadyExpired) = BuildEntry(value, options, DateTimeOffset.UtcNow);
@@ -117,7 +117,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public void Refresh(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         if (Cache is ISyncCache<DistributedCacheEntry> syncCache)
         {
             var result = syncCache.Get(key);
@@ -138,7 +138,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public async Task RefreshAsync(string key, CancellationToken token = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         var result = await Cache.GetAsync(key, token).NoCapture();
         if (!result.HasValue || result.Value is not { SlidingExpirationTicks: { } slidingTicks } entry)
             return;
@@ -153,7 +153,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public void Remove(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         if (Cache is ISyncCache<DistributedCacheEntry> syncCache)
         {
             syncCache.Remove(key);
@@ -166,7 +166,7 @@ public sealed class DistributedCache : IDistributedCache
     /// <inheritdoc />
     public Task RemoveAsync(string key, CancellationToken token = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         return Cache.RemoveAsync(key, token);
     }
 

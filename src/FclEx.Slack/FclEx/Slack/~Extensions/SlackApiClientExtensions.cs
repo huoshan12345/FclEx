@@ -1,50 +1,56 @@
 namespace FclEx.Slack;
 
+/// <summary>
+/// Convenience extensions on <see cref="ISlackApiClient"/> for posting rendered <see cref="TableData"/> messages to Slack incoming webhooks.
+/// </summary>
 public static class SlackApiClientExtensions
 {
-    internal static async Task<List<TResult>> PostChunked<TApi, TResult>(this TApi api, TableData tableData, Func<TApi, TableData, Task<TResult>> postFunc)
+    /// <summary>
+    /// Renders <paramref name="tableData"/> via <see cref="TableDataExtensions.ToSlackMessage"/> and posts it to <paramref name="webhookUrl"/>.
+    /// </summary>
+    /// <param name="client">The Slack API client.</param>
+    /// <param name="webhookUrl">The incoming webhook URL.</param>
+    /// <param name="tableData">The table data to post.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="client"/> or <paramref name="webhookUrl"/> is <see langword="null"/>, or <paramref name="tableData"/> has null columns or rows.</exception>
+    /// <exception cref="ArgumentException"><paramref name="webhookUrl"/> is empty.</exception>
+    public static Task PostToWebhook(
+        this ISlackApiClient client,
+        string webhookUrl,
+        TableData tableData,
+        CancellationToken cancellationToken = default)
     {
-        var results = new List<TResult>();
-        var total = tableData.Rows.Count();
-        int? partIndex = null;
-        var skip = 0;
-        var take = total;
+        Check.NotNull(client);
+        Check.NotEmpty(webhookUrl);
 
-        while (true)
+        return client.PostToWebhook(webhookUrl, tableData.ToSlackMessage(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Splits <paramref name="tableData"/> via <see cref="TableDataExtensions.ToSlackMessages"/> and posts each chunk sequentially to <paramref name="webhookUrl"/>, waiting 500 ms between chunks.
+    /// </summary>
+    /// <param name="client">The Slack API client.</param>
+    /// <param name="webhookUrl">The incoming webhook URL.</param>
+    /// <param name="tableData">The table data to split and post.</param>
+    /// <param name="cancellationToken">Token used to cancel posting and inter-chunk delays.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="client"/> or <paramref name="webhookUrl"/> is <see langword="null"/>, or <paramref name="tableData"/> has null columns or rows.</exception>
+    /// <exception cref="ArgumentException"><paramref name="webhookUrl"/> is empty.</exception>
+    public static async Task PostToWebhookChunked(
+        this ISlackApiClient client,
+        string webhookUrl,
+        TableData tableData,
+        CancellationToken cancellationToken = default)
+    {
+        Check.NotNull(client);
+        Check.NotEmpty(webhookUrl);
+
+        var messages = tableData.ToSlackMessages();
+        for (var i = 0; i < messages.Count; i++)
         {
-            try
-            {
-                var data = tableData.WithTableTitle(partIndex, skip, take);
-                var result = await postFunc(api, data);
-                results.Add(result);
+            if (i > 0)
+                await Task.Delay(500, cancellationToken).NoCapture();
 
-                skip += take;
-                partIndex++;
-            }
-            catch (Exception ex) when (ex.Message.Contains("invalid_blocks"))
-            {
-                if (take < 2)
-                    throw;
-
-                take = Math.Ceiling(take / 2.0).CastTo<int>();
-                partIndex ??= 0;
-            }
-
-            if (skip >= total)
-                break;
-
-            await Task.Delay(500);
+            await client.PostToWebhook(webhookUrl, messages[i], cancellationToken).NoCapture();
         }
-        return results;
-    }
-
-    public static Task PostToWebhookChunked(this ISlackApiClient client, string webhookUrl, TableData tableData)
-    {
-        return client.PostChunked(tableData, (c, t) => c.PostToWebhook(webhookUrl, t).ToTaskUnit());
-    }
-
-    public static Task PostToWebhook(this ISlackApiClient client, string webhookUrl, TableData tableData)
-    {
-        return client.PostToWebhook(webhookUrl, tableData.ToSlackMessage());
     }
 }

@@ -63,7 +63,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public CacheValue<T> Get<T>(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         if (!_cache.TryGetValue(key, out var raw))
             return CacheValue<T>.Miss;
 
@@ -89,7 +89,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public CacheValue<object?> Get(string key, Type valueType)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(valueType);
         if (!_cache.TryGetValue(key, out var raw))
             return CacheValue<object?>.Miss;
@@ -117,7 +117,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public void Set<T>(string key, T value, TimeSpan? expiration = null)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         ValidateExpiration(expiration);
 
         lock (GetStripe(key))
@@ -137,7 +137,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public void Set(string key, object? value, Type valueType, TimeSpan? expiration = null)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(valueType);
         ValidateExpiration(expiration);
 
@@ -158,7 +158,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public bool TryAdd<T>(string key, T value, TimeSpan? expiration = null)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         ValidateExpiration(expiration);
 
         lock (GetStripe(key))
@@ -181,7 +181,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public bool Remove(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
 
         lock (GetStripe(key))
         {
@@ -204,7 +204,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
     /// <inheritdoc />
     public bool Exists(string key)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         return _cache.TryGetValue(key, out _);
     }
 
@@ -222,7 +222,7 @@ public sealed class MemoryCacheBackend : ISyncPrefixCacheBackend, IDisposable
         var result = new Dictionary<string, CacheValue<T>>(StringComparer.Ordinal);
         foreach (var key in keys)
         {
-            Check.NotEmpty(key);
+            Check.NotNull(key);
             if (!result.ContainsKey(key))
                 result[key] = Get<T>(key);
         }

@@ -56,7 +56,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task<CacheValue<T>> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
 
         var localValue = await _local.GetAsync<T>(key, cancellationToken).NoCapture();
@@ -73,7 +73,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         ValidateExpiration(expiration);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
 
@@ -85,7 +85,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task<bool> TryAddAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         ValidateExpiration(expiration);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
 
@@ -101,7 +101,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task<CacheValue<object?>> GetAsync(string key, Type valueType, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(valueType);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
 
@@ -119,7 +119,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task SetAsync(string key, object? value, Type valueType, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         Check.NotNull(valueType);
         ValidateExpiration(expiration);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
@@ -132,7 +132,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task<bool> RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
 
         var removedDist = await _distributed.RemoveAsync(key, cancellationToken).NoCapture();
@@ -144,7 +144,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
     /// <inheritdoc />
     public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
     {
-        Check.NotEmpty(key);
+        Check.NotNull(key);
         await EnsureSubscribedAsync(cancellationToken).NoCapture();
 
         if (await _local.ExistsAsync(key, cancellationToken).NoCapture())
@@ -165,7 +165,7 @@ public sealed class HybridCacheBackend : IPrefixCacheBackend, IDisposable, IAsyn
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var key in keys)
         {
-            Check.NotEmpty(key);
+            Check.NotNull(key);
             if (seen.Add(key))
                 uniqueKeys.Add(key);
         }

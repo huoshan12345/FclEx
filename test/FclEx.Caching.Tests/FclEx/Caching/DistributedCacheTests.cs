@@ -64,4 +64,40 @@ public class DistributedCacheTests : CachingTests
         distributedCache.Remove(key);
         Assert.Null(distributedCache.Get(key));
     }
+
+    [Fact]
+    public async Task EmptyKey_IsAllowed_And_NullKey_Throws_Test()
+    {
+        var services = new ServiceCollection()
+            .AddFclExCaching()
+            .BuildServiceProvider();
+        var distributedCache = services.GetRequiredService<IDistributedCache>();
+        var payload = new byte[] { 7, 8, 9 };
+        var options = new DistributedCacheEntryOptions
+        {
+            SlidingExpiration = TimeSpan.FromMinutes(1),
+        };
+
+        await distributedCache.SetAsync(string.Empty, payload, options);
+        Assert.Equal(payload, await distributedCache.GetAsync(string.Empty));
+        await distributedCache.RefreshAsync(string.Empty);
+        Assert.Equal(payload, await distributedCache.GetAsync(string.Empty));
+        await distributedCache.RemoveAsync(string.Empty);
+        Assert.Null(await distributedCache.GetAsync(string.Empty));
+
+        distributedCache.Set(string.Empty, payload, options);
+        Assert.Equal(payload, distributedCache.Get(string.Empty));
+        distributedCache.Refresh(string.Empty);
+        distributedCache.Remove(string.Empty);
+        Assert.Null(distributedCache.Get(string.Empty));
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => distributedCache.GetAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => distributedCache.SetAsync(null!, payload, options));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => distributedCache.RefreshAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => distributedCache.RemoveAsync(null!));
+        Assert.Throws<ArgumentNullException>(() => distributedCache.Get(null!));
+        Assert.Throws<ArgumentNullException>(() => distributedCache.Set(null!, payload, options));
+        Assert.Throws<ArgumentNullException>(() => distributedCache.Refresh(null!));
+        Assert.Throws<ArgumentNullException>(() => distributedCache.Remove(null!));
+    }
 }

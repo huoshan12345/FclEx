@@ -7,6 +7,9 @@
     <PackageReference Include="NewRelic.Agent.Api" />
     <PackageReference Include="GraphQL.Client" />
   </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::VersionLessThan($(TargetFrameworkVersion), 5.0))">
+    <PackageReference Include="Microsoft.CSharp" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FclEx.Http\FclEx.Http.csproj" />
   </ItemGroup>
