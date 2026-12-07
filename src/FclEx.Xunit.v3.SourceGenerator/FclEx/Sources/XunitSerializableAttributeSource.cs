@@ -30,6 +30,20 @@ internal static class XunitSerializableAttributeSource
         return typeDefs.JoinWith(" ");
     }
 
+    private static string GetTypeName(INamedTypeSymbol typeSymbol)
+    {
+        return typeSymbol.Arity > 0
+            ? $"{typeSymbol.Name}<{typeSymbol.TypeParameters.Select(p => p.Name).JoinWith(", ")}>"
+            : typeSymbol.Name;
+    }
+
+    private static string GetHintNamePart(INamedTypeSymbol typeSymbol)
+    {
+        return typeSymbol.Arity > 0
+            ? $"{typeSymbol.Name}.{typeSymbol.Arity}"
+            : typeSymbol.Name;
+    }
+
     internal static SourceInfo Generate(INamedTypeSymbol typeSymbol)
     {
         var ns = typeSymbol.ContainingNamespace.IsGlobalNamespace
@@ -37,25 +51,20 @@ internal static class XunitSerializableAttributeSource
             : typeSymbol.ContainingNamespace.ToDisplayString();
 
         var typeDef = GetTypeDef(typeSymbol);
-        var typeName = typeSymbol.Name;
+        var typeName = GetTypeName(typeSymbol);
         var usings = _usings;
 
-        if (typeSymbol.IsGenericType)
+        if (typeSymbol.Arity > 0)
         {
             var extraUsings = new HashSet<string>(_usings);
-            var args = new List<string>();
 
             foreach (var typeParameter in typeSymbol.TypeParameters)
             {
-                args.Add(typeParameter.Name);
-
                 if (typeParameter.ContainingNamespace.Name is { Length: > 0 } namespaceName)
                 {
                     extraUsings.Add(namespaceName);
                 }
             }
-
-            typeName += $"<{args.JoinWith(", ")}>";
 
             usings = extraUsings.ToArray();
         }
@@ -75,16 +84,16 @@ internal static class XunitSerializableAttributeSource
                 .WriteLine();
         }
 
-        var nestedCount = 0;
-        var bastType = typeSymbol.ContainingType;
-        while (bastType != null)
+        var containingTypes = new Stack<INamedTypeSymbol>();
+        for (var current = typeSymbol.ContainingType; current is not null; current = current.ContainingType)
         {
-            nestedCount++;
+            containingTypes.Push(current);
+        }
 
-            builder.WriteLine($"partial {GetTypeDef(bastType)} {bastType.Name}");
+        foreach (var containingType in containingTypes)
+        {
+            builder.WriteLine($"partial {GetTypeDef(containingType)} {GetTypeName(containingType)}");
             builder.WriteOpeningBracket();
-
-            bastType = bastType.ContainingType;
         }
 
         builder.WriteLine($"partial {typeDef} {typeName} : IXunitSerializable");
@@ -154,7 +163,11 @@ internal static class XunitSerializableAttributeSource
             if (ctor is null)
                 throw new InvalidOperationException($"Type {typeSymbol.ToDisplayString()} does not have any declared constructors.");
 
-            var args = ctor.Parameters.Select(p => "default!");
+            var args = ctor.Parameters.Select(p =>
+            {
+                var paramType = p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                return p.Type.IsValueType ? $"default({paramType})" : $"default({paramType})!";
+            });
             var argsStr = args.JoinWith(", ");
 
             builder.WriteLine();
@@ -164,15 +177,22 @@ internal static class XunitSerializableAttributeSource
         // End class declaration
         builder.WriteClosingBracket();
 
-        for (var i = 0; i < nestedCount; i++)
+        for (var i = 0; i < containingTypes.Count; i++)
         {
             builder.WriteClosingBracket();
         }
 
         var str = builder.ToString();
-        var fileName = typeSymbol.IsGenericType
-            ? $"{typeSymbol.Name}.{typeSymbol.TypeParameters.Length}"
-            : typeSymbol.Name;
+        var fileNameParts = new List<string>();
+        if (ns is not null)
+            fileNameParts.Add(ns);
+
+        foreach (var containingType in containingTypes.Concat([typeSymbol]))
+        {
+            fileNameParts.Add(GetHintNamePart(containingType));
+        }
+
+        var fileName = fileNameParts.JoinWith(".");
         return ($"{fileName}.g.cs", str);
     }
 

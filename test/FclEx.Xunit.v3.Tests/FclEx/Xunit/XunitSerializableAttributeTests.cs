@@ -214,6 +214,27 @@ public partial class XunitSerializableAttributeTests
         });
     }
 
+    public partial class OuterA
+    {
+        [XunitSerializable]
+        public partial record SameNameCase(int Id, string Name);
+    }
+
+    public partial class OuterB
+    {
+        [XunitSerializable]
+        public partial record SameNameCase(string Key, bool Enabled);
+    }
+
+    public partial class OuterGeneric<T>
+    {
+        public partial class Middle
+        {
+            [XunitSerializable]
+            public partial record SameNameCase(T Value);
+        }
+    }
+
     [Fact]
     public void Should_RoundTrip_GenericClass()
     {
@@ -223,5 +244,30 @@ public partial class XunitSerializableAttributeTests
             Assert.Equal(value, expected.Value);
             Assert.Equal(value, actual.Value);
         });
+    }
+
+    [Fact]
+    public void Should_RoundTrip_SameNamed_Nested_Types()
+    {
+        var originalA = new OuterA.SameNameCase(42, "alpha");
+        var infoA = CreateSerializationInfo();
+        originalA.Serialize(infoA);
+        var deserializedA = new OuterA.SameNameCase();
+        deserializedA.Deserialize(infoA);
+        Assert.Equal(originalA, deserializedA);
+
+        var originalB = new OuterB.SameNameCase("beta", true);
+        var infoB = CreateSerializationInfo();
+        originalB.Serialize(infoB);
+        var deserializedB = new OuterB.SameNameCase();
+        deserializedB.Deserialize(infoB);
+        Assert.Equal(originalB, deserializedB);
+
+        var originalC = new OuterGeneric<string>.Middle.SameNameCase("gamma");
+        var infoC = CreateSerializationInfo();
+        originalC.Serialize(infoC);
+        var deserializedC = new OuterGeneric<string>.Middle.SameNameCase();
+        deserializedC.Deserialize(infoC);
+        Assert.Equal(originalC, deserializedC);
     }
 }
