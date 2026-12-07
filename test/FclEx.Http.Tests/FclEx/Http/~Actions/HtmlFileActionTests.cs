@@ -1,6 +1,4 @@
-using System.Reflection.PortableExecutable;
-
-namespace FclEx.Http.Actions;
+namespace FclEx.Http;
 
 public class HtmlFileActionTests
 {

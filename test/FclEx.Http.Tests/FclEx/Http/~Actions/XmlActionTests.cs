@@ -1,7 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
 
-namespace FclEx.Http.Actions;
+namespace FclEx.Http;
 
 public class XmlActionTests
 {

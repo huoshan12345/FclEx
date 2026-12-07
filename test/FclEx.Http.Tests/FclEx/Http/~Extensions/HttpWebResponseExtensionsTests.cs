@@ -1,4 +1,4 @@
-namespace FclEx.Http.Extensions;
+namespace FclEx.Http;
 
 #if NET8_0_OR_GREATER
 #pragma warning disable SYSLIB0014 // These tests cover HttpWebRequest/HttpWebResponse extension methods.

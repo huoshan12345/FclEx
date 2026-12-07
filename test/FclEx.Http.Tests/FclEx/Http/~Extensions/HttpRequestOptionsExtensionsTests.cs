@@ -1,5 +1,5 @@
 #if NET5_0_OR_GREATER
-namespace FclEx.Http.Extensions;
+namespace FclEx.Http;
 
 public class HttpRequestOptionsExtensionsTests
 {

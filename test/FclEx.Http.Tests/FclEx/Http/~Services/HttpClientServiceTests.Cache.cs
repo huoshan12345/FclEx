@@ -1,4 +1,4 @@
-namespace FclEx.Http.Services;
+namespace FclEx.Http;
 
 [CollectionDefinition(nameof(HttpClientServiceCacheCollection), DisableParallelization = true)]
 public sealed class HttpClientServiceCacheCollection;

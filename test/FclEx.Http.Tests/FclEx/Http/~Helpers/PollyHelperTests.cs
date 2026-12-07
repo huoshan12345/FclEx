@@ -1,4 +1,4 @@
-namespace FclEx.Http.Helpers;
+namespace FclEx.Http;
 
 public class PollyHelperTests
 {

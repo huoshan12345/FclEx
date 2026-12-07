@@ -1,5 +1,5 @@
 // ReSharper disable ShortLivedHttpClient
-namespace FclEx.Http.Extensions;
+namespace FclEx.Http;
 
 public class HttpRequestMessageExtensionsTests
 {

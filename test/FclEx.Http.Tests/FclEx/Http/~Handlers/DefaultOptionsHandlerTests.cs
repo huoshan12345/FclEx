@@ -1,5 +1,5 @@
 #if NET5_0_OR_GREATER
-namespace FclEx.Http.Handlers;
+namespace FclEx.Http;
 
 public class DefaultOptionsHandlerTests
 {

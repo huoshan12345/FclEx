@@ -1,4 +1,4 @@
-namespace FclEx.Http.HttpContents;
+namespace FclEx.Http;
 
 public class CompressedContentTests
 {

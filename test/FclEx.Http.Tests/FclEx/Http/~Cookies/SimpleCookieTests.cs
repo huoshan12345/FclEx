@@ -1,4 +1,4 @@
-namespace FclEx.Http.Cookies;
+namespace FclEx.Http;
 
 public class SimpleCookieTests
 {

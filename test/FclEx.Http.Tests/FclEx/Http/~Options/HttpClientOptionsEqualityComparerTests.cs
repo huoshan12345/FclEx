@@ -1,4 +1,4 @@
-namespace FclEx.Http.Options;
+namespace FclEx.Http;
 
 public class HttpClientOptionsEqualityComparerTests
 {

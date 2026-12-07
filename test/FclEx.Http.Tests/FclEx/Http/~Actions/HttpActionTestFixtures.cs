@@ -1,4 +1,4 @@
-namespace FclEx.Http.Actions;
+namespace FclEx.Http;
 
 internal static class HttpActionTestFixtures
 {

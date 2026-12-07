@@ -1,8 +1,7 @@
-using Duende.IdentityModel.Client;
 using System.Collections.Concurrent;
-using Microsoft.IdentityModel.JsonWebTokens;
+using Duende.IdentityModel.Client;
 
-namespace FclEx.Http.Auth;
+namespace FclEx.Http;
 
 public class ClientCredentialsTokenProviderTests : AuthTests
 {

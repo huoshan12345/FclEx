@@ -1,4 +1,4 @@
-namespace FclEx.Http.Services;
+namespace FclEx.Http;
 
 public class HttpServiceBaseTests
 {

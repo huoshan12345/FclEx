@@ -1,4 +1,4 @@
-namespace FclEx.Http.Handlers;
+namespace FclEx.Http;
 
 public class LoggingDelegatingHandlerTests
 {

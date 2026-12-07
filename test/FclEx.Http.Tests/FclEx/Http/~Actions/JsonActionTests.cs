@@ -1,4 +1,4 @@
-namespace FclEx.Http.Actions;
+namespace FclEx.Http;
 
 public class JsonActionTests
 {

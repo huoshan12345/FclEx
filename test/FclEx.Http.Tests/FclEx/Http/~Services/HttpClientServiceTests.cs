@@ -1,4 +1,4 @@
-namespace FclEx.Http.Services;
+namespace FclEx.Http;
 
 public partial class HttpClientServiceTests(ITestOutputHelper output)
 {

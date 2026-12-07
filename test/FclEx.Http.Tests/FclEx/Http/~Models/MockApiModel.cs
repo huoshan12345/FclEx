@@ -1,4 +1,4 @@
-namespace FclEx.Http.Models;
+namespace FclEx.Http;
 
 /// <summary>
 /// Model to test APIs on mockapi.io
