@@ -16,15 +16,15 @@ public class LogEnricherTests
     [Theory]
     [InlineData(null)]
     [InlineData("orders")]
-    public void Enrich_AddsServiceAndHostMetadata(string? service)
+    public void Enrich_AddsApplicationAndHostMetadata(string? application)
     {
         var sink = new CollectingSink();
-        using var logger = new LoggerConfiguration().Enrich.With(new LogEnricher(service)).WriteTo.Sink(sink).CreateLogger();
+        using var logger = new LoggerConfiguration().Enrich.With(new LogEnricher(application)).WriteTo.Sink(sink).CreateLogger();
 
         logger.Information("message");
 
         var properties = Assert.Single(sink.Events).Properties;
-        Assert.Equal(service, Assert.IsType<ScalarValue>(properties["Service"]).Value);
+        Assert.Equal(application, Assert.IsType<ScalarValue>(properties[Constants.Application]).Value);
         Assert.Equal(LogEnricher.EntryAssembly, Assert.IsType<ScalarValue>(properties["EntryAssembly"]).Value);
         Assert.Equal(LogEnricher.OsType, Assert.IsType<ScalarValue>(properties["OsType"]).Value);
         Assert.Equal(LogEnricher.OsName, Assert.IsType<ScalarValue>(properties["OsName"]).Value);
@@ -33,16 +33,16 @@ public class LogEnricherTests
     }
 
     [Fact]
-    public void Enrich_PreservesExistingServiceAndHostProperties()
+    public void Enrich_PreservesExistingApplicationAndHostProperties()
     {
         var sink = new CollectingSink();
         using var logger = new LoggerConfiguration().Enrich.With(new LogEnricher("default"))
             .WriteTo.Sink(sink).CreateLogger();
 
-        logger.ForContext("Service", "event service").ForContext("HostName", "event host").Information("message");
+        logger.ForContext(Constants.Application, "event app").ForContext("HostName", "event host").Information("message");
 
         var properties = Assert.Single(sink.Events).Properties;
-        Assert.Equal("event service", Assert.IsType<ScalarValue>(properties["Service"]).Value);
+        Assert.Equal("event app", Assert.IsType<ScalarValue>(properties[Constants.Application]).Value);
         Assert.Equal("event host", Assert.IsType<ScalarValue>(properties["HostName"]).Value);
         Assert.True(properties.ContainsKey("OsType"));
     }

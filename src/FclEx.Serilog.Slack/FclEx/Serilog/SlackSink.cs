@@ -158,9 +158,7 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
             return default;
 
         GC.SuppressFinalize(this);
-        return _ownedServiceProvider is not null
-            ? _ownedServiceProvider.DisposeAsync()
-            : default;
+        return _ownedServiceProvider?.DisposeAsync() ?? default;
     }
 
     /// <summary>
@@ -182,6 +180,11 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
 
         sb.Append($"@t: {logEvent.Timestamp:O}").AppendLineFeed();
         sb.Append($"@l: {logEvent.Level}").AppendLineFeed();
+
+        if (TryRenderApplication(logEvent, out var application))
+        {
+            sb.Append("@app: ").Append(application).AppendLineFeed();
+        }
 
         if (logEvent.Properties.TryGetValue(SourceContext, out var source))
         {
@@ -226,6 +229,39 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
 
         message.Blocks.Add(block);
         return (message, dedupKey);
+    }
+
+    private static bool TryRenderApplication(LogEvent logEvent, out string application)
+    {
+        if (logEvent.Properties.TryGetValue(Application, out var value)
+            && value is not ScalarValue { Value: null })
+        {
+            if (value is ScalarValue { Value: string str })
+            {
+                var trimmed = str.Trim();
+                if (trimmed.Length > 0)
+                {
+                    application = trimmed;
+                    return true;
+                }
+
+                application = string.Empty;
+                return false;
+            }
+
+            using var pooled = StringBuilder.GetCached();
+            using var writer = new StringWriter(pooled.Value);
+            value.Render(writer, "l");
+            var rendered = pooled.Value.ToString().Trim();
+            if (rendered.Length > 0)
+            {
+                application = rendered;
+                return true;
+            }
+        }
+
+        application = string.Empty;
+        return false;
     }
 
     private static void AppendMessageLine(StringBuilder sb, string renderedMessage)

@@ -1,6 +1,6 @@
 namespace FclEx.Serilog;
 
-/// <summary>Adds service, entry-assembly, host, and operating-system properties without replacing existing event properties.</summary>
+/// <summary>Adds application, entry-assembly, host, and operating-system properties without replacing existing event properties.</summary>
 /// <remarks>Static metadata is shared by all instances and read on each event. Configure it before concurrent logging begins.</remarks>
 public class LogEnricher : ILogEventEnricher
 {
@@ -15,13 +15,13 @@ public class LogEnricher : ILogEventEnricher
     /// <summary>The operating-system version description, emitted as OsInfo.</summary>
     public static string OsInfo { get; set; } = Environment.OSVersion.ToString();
 
-    private readonly string? _service;
+    private readonly string? _application;
 
-    /// <summary>Creates an enricher with a fixed Service value and shared host metadata.</summary>
-    /// <param name="service">The Service property value, including null when no service name is supplied.</param>
-    public LogEnricher(string? service = null)
+    /// <summary>Creates an enricher with a fixed Application value and shared host metadata.</summary>
+    /// <param name="application">The Application property value, including null when no application name is supplied.</param>
+    public LogEnricher(string? application = null)
     {
-        _service = service;
+        _application = application;
     }
 
     /// <summary>Identifies the current OS family using RuntimeInformation.</summary>
@@ -41,12 +41,12 @@ public class LogEnricher : ILogEventEnricher
         return RuntimeInformation.OSDescription;
     }
 
-    /// <summary>Adds Service, EntryAssembly, OsType, OsName, HostName, and OsInfo if each property is absent.</summary>
+    /// <summary>Adds Application, EntryAssembly, OsType, OsName, HostName, and OsInfo if each property is absent.</summary>
     /// <param name="logEvent">The event to enrich in place.</param>
     /// <param name="factory">Creates scalar properties, including null metadata values.</param>
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory factory)
     {
-        logEvent.TryAddProperty(factory, "Service", _service);
+        logEvent.TryAddProperty(factory, Constants.Application, _application);
         logEvent.TryAddProperty(factory, nameof(EntryAssembly), EntryAssembly);
         logEvent.TryAddProperty(factory, nameof(OsType), OsType);
         logEvent.TryAddProperty(factory, nameof(OsName), OsName);

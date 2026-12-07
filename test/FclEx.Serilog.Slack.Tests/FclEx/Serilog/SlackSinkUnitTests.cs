@@ -62,6 +62,7 @@ public class SlackSinkUnitTests
         var logEvent = CreateEvent("  Hello {Name}  ", properties:
         [
             new LogEventProperty("Name", new ScalarValue("Tom")),
+            new LogEventProperty(Constants.Application, new ScalarValue("OrderService")),
             new LogEventProperty(Constants.SourceContext, new ScalarValue("Example.Service"))
         ]);
 
@@ -71,7 +72,27 @@ public class SlackSinkUnitTests
         var message = Assert.Single(api.Messages);
         Assert.Equal(Channel, message.Channel);
         Assert.Equal("Hello Tom", message.Text);
-        Assert.Equal($"@t: {StartTime:O}\n@l: Information\n@s: Example.Service\n@m: Hello Tom\n", GetText(message));
+        Assert.Equal($"@t: {StartTime:O}\n@l: Information\n@app: OrderService\n@s: Example.Service\n@m: Hello Tom\n", GetText(message));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task EmitBatchAsync_NullOrWhitespaceApplication_OmitsAppField(string? appName)
+    {
+        var api = new CapturingSlackApi();
+        using var sink = new SlackSink(api.Client.Object, Channel);
+        var logEvent = CreateEvent("hello", properties:
+        [
+            new LogEventProperty(Constants.Application, new ScalarValue(appName)),
+            new LogEventProperty(Constants.SourceContext, new ScalarValue("Example.Service"))
+        ]);
+
+        await sink.EmitBatchAsync([logEvent]);
+
+        api.VerifyPosts(1);
+        Assert.Equal($"@t: {StartTime:O}\n@l: Information\n@s: Example.Service\n@m: hello\n", GetText(Assert.Single(api.Messages)));
     }
 
     [Fact]
@@ -190,13 +211,16 @@ public class SlackSinkUnitTests
         await sink.EmitBatchAsync([
             CreateEvent("same"),
             CreateEvent("same", 100, LogEventLevel.Error),
+            CreateEvent("same", 150, properties:
+                [new LogEventProperty(Constants.Application, new ScalarValue("AppA"))]),
             CreateEvent("same", 200, properties:
                 [new LogEventProperty(Constants.SourceContext, new ScalarValue("Another.Service"))])
         ]);
 
-        api.VerifyPosts(3);
+        api.VerifyPosts(4);
         Assert.Contains("@l: Error\n", GetText(api.Messages[1]));
-        Assert.Contains("@s: Another.Service\n", GetText(api.Messages[2]));
+        Assert.Contains("@app: AppA\n", GetText(api.Messages[2]));
+        Assert.Contains("@s: Another.Service\n", GetText(api.Messages[3]));
     }
 
     [Fact]
