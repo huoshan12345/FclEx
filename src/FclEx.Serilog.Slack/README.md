@@ -1,27 +1,27 @@
 # FclEx.Serilog.Slack
 
-Serilog sink support for Slack.
+Serilog sink support for sending batched log events to Slack.
 
 ## What Is Included
 
-- `SlackSink` for batched log delivery to Slack.
-- Logger sink configuration extensions.
-- Integration with `FclEx.Serilog` formatting and `FclEx.Slack` message delivery.
+- `SlackSink` (`IBatchedLogEventSink`, `IDisposable`, `IAsyncDisposable`) for batched log delivery into Slack rich-text preformatted blocks with collapsed consecutive stack frames, bounded message length, notification fallback text, and configurable cross-batch duplicate suppression.
+- `LoggerSinkConfiguration.Slack(...)` overloads accepting either a Slack API token (with optional `HttpClientOptions`) or an existing caller-owned `ISlackApiClient`.
+
+## Usage
+
+```csharp
+using FclEx.Serilog;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Slack(token: botToken, channel: "monitoring-log")
+    .CreateLogger();
+```
+
+You can also pass an existing `ISlackApiClient` (for example from dependency injection or a test double); in that mode the caller retains ownership and disposing the sink does not dispose the client.
 
 ## Usage Notes
 
-- Use this package when logs should be sent to Slack through Serilog.
+- Duplicate rendered messages (ignoring timestamp) are suppressed within a sliding window across batches (1 second by default; pass `TimeSpan.Zero` to disable).
+- Rendered preformatted blocks are capped at 2950 characters so messages stay within Slack Block Kit limits.
 - General Slack API helpers live in `FclEx.Slack`.
-- Configure batching and channel behavior in the sink setup used by your Serilog pipeline.
-
-### Testing without Slack access
-
-`SlackSink` also accepts an existing `ISlackApiClient` and a channel name or ID.
-The caller owns the client; the sink does not dispose it. This constructor allows
-applications to reuse a configured client and tests to inject a mock client without
-API tokens, workspace configuration, or network access.
-
-The offline `SlackSinkUnitTests` mock `ISlackApiClient.Chat` and
-`IChatApi.PostMessage` with Moq, verifying the outgoing message channel, rich-text
-blocks, formatting, timestamp ordering, duplicate suppression, and send failures.
-The existing explicit integration test remains available for real Slack delivery.
