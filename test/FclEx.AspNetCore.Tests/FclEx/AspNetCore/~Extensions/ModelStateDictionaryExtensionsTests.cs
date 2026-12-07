@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
-namespace FclEx.AspNetCore.Extensions;
+namespace FclEx.AspNetCore;
 
 public class ModelStateDictionaryExtensionsTests
 {

@@ -9,3 +9,5 @@ global using Microsoft.AspNetCore.Mvc.Controllers;
 global using Moq;
 global using Xunit;
 global using Duende.IdentityModel;
+global using Microsoft.IdentityModel.JsonWebTokens;
+global using Microsoft.IdentityModel.Tokens;

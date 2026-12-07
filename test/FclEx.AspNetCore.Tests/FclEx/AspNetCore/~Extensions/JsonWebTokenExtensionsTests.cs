@@ -1,6 +1,4 @@
-using System.Security.Claims;
-
-namespace FclEx.Http.Extensions;
+namespace FclEx.AspNetCore;
 
 public class JsonWebTokenExtensionsTests
 {

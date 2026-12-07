@@ -1,4 +1,4 @@
-namespace FclEx.AspNetCore.Authorization;
+namespace Microsoft.AspNetCore.Authorization;
 
 public class ScopeAuthorizationHandlerTests
 {

@@ -30,8 +30,6 @@ global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Http;
 global using Microsoft.Extensions.Logging;
 global using Microsoft.Extensions.Logging.Abstractions;
-global using Microsoft.IdentityModel.JsonWebTokens;
-global using Microsoft.IdentityModel.Tokens;
 global using Polly.Timeout;
 global using Xunit;
 global using xRetry.v3;

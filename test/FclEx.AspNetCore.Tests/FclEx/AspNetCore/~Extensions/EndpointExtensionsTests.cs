@@ -1,5 +1,5 @@
 // ReSharper disable ClassNeverInstantiated.Local
-namespace FclEx.AspNetCore.Extensions;
+namespace FclEx.AspNetCore;
 
 public class EndpointExtensionsTests
 {

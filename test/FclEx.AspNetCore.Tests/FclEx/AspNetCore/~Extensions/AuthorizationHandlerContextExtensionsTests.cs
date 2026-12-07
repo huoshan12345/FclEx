@@ -1,6 +1,6 @@
 // ReSharper disable CoVariantArrayConversion
 
-namespace FclEx.AspNetCore.Extensions;
+namespace FclEx.AspNetCore;
 
 public class AuthorizationHandlerContextExtensionsTests
 {
