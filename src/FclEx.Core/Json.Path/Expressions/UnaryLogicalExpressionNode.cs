@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -36,6 +36,19 @@ internal class UnaryLogicalExpressionNode : CompositeLogicalExpressionNode
 	public override string ToString()
 	{
 		return $"{Operator}{Value}";
+	}
+
+	public override bool Equals(object? obj) =>
+		obj is UnaryLogicalExpressionNode other &&
+		Equals(Operator, other.Operator) &&
+		Equals(Value, other.Value);
+
+	public override int GetHashCode()
+	{
+		unchecked
+		{
+			return (Operator.GetHashCode() * 397) ^ Value.GetHashCode();
+		}
 	}
 }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -29,6 +29,11 @@ internal class ExistsLogicalExpressionNode : LeafLogicalExpressionNode
 
 		return result.Matches.Count != 0;
 	}
+
+	public override bool Equals(object? obj) =>
+		obj is ExistsLogicalExpressionNode other && Path.Equals(other.Path);
+
+	public override int GetHashCode() => Path.GetHashCode();
 }
 
 internal class ExistsLogicalExpressionParser : ILogicalExpressionParser

@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json.Nodes;
 
 namespace Json.Path.Expressions;
@@ -51,5 +51,22 @@ internal class BinaryLogicalExpressionNode : CompositeLogicalExpressionNode
 	public override string ToString()
 	{
 		return $"{Left}{Operator}{Right}";
+	}
+
+	public override bool Equals(object? obj) =>
+		obj is BinaryLogicalExpressionNode other &&
+		Equals(Operator, other.Operator) &&
+		Equals(Left, other.Left) &&
+		Equals(Right, other.Right);
+
+	public override int GetHashCode()
+	{
+		unchecked
+		{
+			var hash = Operator.GetHashCode();
+			hash = (hash * 397) ^ Left.GetHashCode();
+			hash = (hash * 397) ^ Right.GetHashCode();
+			return hash;
+		}
 	}
 }
