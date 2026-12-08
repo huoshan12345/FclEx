@@ -20,6 +20,25 @@ namespace Json.More;
 /// The <see cref="FlagsAttribute"/> is supported via serializing to an array of base values.  Inclusion
 /// of composite values is not supported.
 /// </remarks>
+/// <example>
+/// The attribute can be applied to both the enum type itself:
+/// ```c#
+/// [JsonConverter(typeof(EnumStringConverter<MyEnum>))]
+/// public enum MyEnum {
+///     Foo,
+///     Bar
+/// }
+/// ```
+/// 
+/// or to a property of the enum type:
+///
+/// ```c#
+/// public class MyClass {
+///	    [JsonConverter(typeof(EnumStringConverter<MyEnum>))]
+///	    public MyEnum Value { get; set; }
+/// }
+/// ```
+/// </example>
 public class EnumStringConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T> : WeaklyTypedJsonConverter<T>
 	where T : Enum
 {

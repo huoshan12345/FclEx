@@ -1,4 +1,4 @@
-﻿// ReSharper disable UseAwaitUsing
+// ReSharper disable UseAwaitUsing
 namespace FclEx.Dapper;
 
 partial class DbConnectionExtensionsTests
