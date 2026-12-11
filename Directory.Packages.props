@@ -79,7 +79,7 @@
     <PackageVersion Include="Volo.Abp.Core" Version="[10.7.1, 11.0.0)" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::VersionGreaterThanOrEquals($(TargetFrameworkVersion), 11.0))">
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="[7.1.2, 8.0.0)" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
@@ -144,8 +144,8 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="[11.0.1, 12.0.0)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[11.0.1, 12.0.0)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="[11.0.1, 12.0.0)" />
-    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="[11.0.1, 12.0.0)" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="[11.0.1, 12.0.0)" />
-    <PackageVersion Include="Npgsql" Version="[11.0.1, 12.0.0)" />
+    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="[11.0.0, 12.0.0)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="[11.0.0, 12.0.0)" />
+    <PackageVersion Include="Npgsql" Version="[11.0.0, 12.0.0)" />
   </ItemGroup>
 </Project>
