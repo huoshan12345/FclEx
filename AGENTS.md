@@ -70,8 +70,8 @@ Cloud test databases and message brokers are isolated behind per-bridge `DOCKER-
 
 Test connection settings in `test/FclEx.Core.Tests/appsettings.json` and `test/FclEx.Core.Tests/appsettings.encrypted.json` target `127.0.0.1` on the following forwarded ports:
 
-- `dedirock-la-1c2g-1g`: Postgres `127.0.0.1:5432`, MySQL `127.0.0.1:3306`, Kafka `127.0.0.1:9092` (the broker advertises `127.0.0.1:9092` so client metadata routes back through the tunnel).
-- `dedirock-ny-1c2g-1g`: MSSQL `127.0.0.1:1433`, Redis `127.0.0.1:6379`, RabbitMQ `127.0.0.1:5672`.
+- `dedirock-la-1c2g-1g`: Postgres `127.0.0.1:5432`, MySQL `127.0.0.1:63306`, Kafka `127.0.0.1:9092` (the broker advertises `127.0.0.1:9092` so client metadata routes back through the tunnel).
+- `dedirock-ny-1c2g-1g`: MSSQL `127.0.0.1:61433`, Redis `127.0.0.1:56379`, RabbitMQ `127.0.0.1:5672`.
 - `yecao-pa-2c2g-500m`: Oracle `127.0.0.1:1521`.
 
 Each of those three VPSes exposes a restricted `ci-tunnel` SSH account (`/etc/ssh/sshd_config.d/02-ci-tunnel.conf`) configured with `ForceCommand /usr/sbin/nologin`, `AllowTcpForwarding local`, disabled PTY/X11/agent forwarding, and `PermitOpen` limited strictly to that host's `127.0.0.1:<port>` targets.
