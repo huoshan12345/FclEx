@@ -70,7 +70,7 @@ Cloud test databases and message brokers are isolated behind per-bridge `DOCKER-
 
 Test connection settings in `test/FclEx.Core.Tests/appsettings.json` and `test/FclEx.Core.Tests/appsettings.encrypted.json` target `127.0.0.1` on the following forwarded ports:
 
-- `dedirock-la-1c2g-1g`: Postgres `127.0.0.1:5432`, MySQL `127.0.0.1:63306`, Kafka `127.0.0.1:9092` (the broker advertises `127.0.0.1:9092` so client metadata routes back through the tunnel).
+- `dedirock-la-1c2g-1g`: Postgres `127.0.0.1:65432`, MySQL `127.0.0.1:63306`, Kafka `127.0.0.1:9092` (the broker advertises `127.0.0.1:9092` so client metadata routes back through the tunnel).
 - `dedirock-ny-1c2g-1g`: MSSQL `127.0.0.1:61433`, Redis `127.0.0.1:56379`, RabbitMQ `127.0.0.1:5672`.
 - `yecao-pa-2c2g-500m`: Oracle `127.0.0.1:1521`.
 
