@@ -301,7 +301,7 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
                 ? $"{item} (x{count})"
                 : item;
 
-            var prefix = $"{_options.ExceptionName} : ";
+            var prefix = $"{_options.ExceptionName}: ";
             var requiredLength = (isFirstLine ? prefix.Length : 0) + line.Length + 1;
             if (sb.Length + requiredLength > MaxLength)
                 return;

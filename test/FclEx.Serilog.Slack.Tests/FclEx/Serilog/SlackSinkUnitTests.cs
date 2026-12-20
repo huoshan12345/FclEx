@@ -19,14 +19,14 @@ public class SlackSinkUnitTests
         Assert.Throws<ArgumentNullException>("client", () => new SlackSink((ISlackApiClient)null!, Channel));
         Assert.Throws<ArgumentNullException>("channel", () => new SlackSink(Mock.Of<ISlackApiClient>(), null!));
         Assert.Throws<ArgumentException>(() => new SlackSink(Mock.Of<ISlackApiClient>(), ""));
-        Assert.Throws<ArgumentOutOfRangeException>("options",
+        Assert.Throws<ArgumentOutOfRangeException>("deduplicationWindow",
             () => new SlackSink(Mock.Of<ISlackApiClient>(), Channel, options: new SlackSinkOptions { DeduplicationWindow = TimeSpan.FromMilliseconds(-1) }));
 
         Assert.Throws<ArgumentNullException>("token", () => new SlackSink((string)null!, Channel));
         Assert.Throws<ArgumentException>(() => new SlackSink("", Channel));
         Assert.Throws<ArgumentNullException>("channel", () => new SlackSink("xoxb-token", null!));
         Assert.Throws<ArgumentException>(() => new SlackSink("xoxb-token", ""));
-        Assert.Throws<ArgumentOutOfRangeException>("options",
+        Assert.Throws<ArgumentOutOfRangeException>("deduplicationWindow",
             () => new SlackSink("xoxb-token", Channel, options: new SlackSinkOptions { DeduplicationWindow = TimeSpan.FromSeconds(-1) }));
     }
 
@@ -74,7 +74,7 @@ public class SlackSinkUnitTests
         var message = Assert.Single(api.Messages);
         Assert.Equal(Channel, message.Channel);
         Assert.Equal("Hello Tom", message.Text);
-        Assert.Equal($"@t: {StartTime:O}\n@l: Information\n@app: OrderService\n@s: Example.Service\n@m: Hello Tom\n", GetText(message));
+        Assert.Equal($"@t: {StartTime:O}\n@l: Information\n@a: OrderService\n@s: Example.Service\n@m: Hello Tom\n", GetText(message));
     }
 
     [Theory]
@@ -221,7 +221,7 @@ public class SlackSinkUnitTests
 
         api.VerifyPosts(4);
         Assert.Contains("@l: Error\n", GetText(api.Messages[1]));
-        Assert.Contains("@app: AppA\n", GetText(api.Messages[2]));
+        Assert.Contains("@a: AppA\n", GetText(api.Messages[2]));
         Assert.Contains("@s: Another.Service\n", GetText(api.Messages[3]));
     }
 
