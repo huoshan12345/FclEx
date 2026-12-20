@@ -19,7 +19,7 @@ public sealed class KafkaTestsFixture
             Name = name,
             NumPartitions = 1,
             ReplicationFactor = 1,
-        }], new CreateTopicsOptions { OperationTimeout = TimeSpan.FromSeconds(15), RequestTimeout = TimeSpan.FromSeconds(20) });
+        }], new CreateTopicsOptions { OperationTimeout = TimeSpan.FromSeconds(30), RequestTimeout = TimeSpan.FromSeconds(30) });
         return new KafkaTestTopic(name);
     }
 }

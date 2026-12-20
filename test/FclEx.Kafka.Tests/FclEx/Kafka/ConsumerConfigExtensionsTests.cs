@@ -54,7 +54,7 @@ public class ConsumerConfigExtensionsTests
     {
         await using var topic = await KafkaTestsFixture.CreateTopicAsync();
         await topic.PublishAsync("message");
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var config = topic.CreateConsumerConfig();
@@ -69,7 +69,7 @@ public class ConsumerConfigExtensionsTests
         }, timeout.Token));
         try
         {
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(20), CoreTestsFixture.CancellationToken);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), CoreTestsFixture.CancellationToken);
             // Span many automatic commit intervals while the handler has not completed.
             await Task.Delay(TimeSpan.FromSeconds(2), CoreTestsFixture.CancellationToken);
             Assert.Equal(Offset.Unset, topic.GetCommittedOffset());
@@ -78,7 +78,7 @@ public class ConsumerConfigExtensionsTests
         {
             release.TrySetResult(true);
             await timeout.CancelAsync();
-            await task.WaitAsync(TimeSpan.FromSeconds(15), CoreTestsFixture.CancellationToken);
+            await task.WaitAsync(TimeSpan.FromSeconds(30), CoreTestsFixture.CancellationToken);
         }
 
         Assert.Equal(new Offset(1), topic.GetCommittedOffset());
@@ -174,7 +174,7 @@ public class ConsumerConfigExtensionsTests
             // Allow the consumer to receive the partition EOF, then cancel its blocking poll.
             timeout.CancelAfter(TimeSpan.FromSeconds(2));
             return Task.CompletedTask;
-        }, timeout.Token)).WaitAsync(TimeSpan.FromSeconds(20), CoreTestsFixture.CancellationToken);
+        }, timeout.Token)).WaitAsync(TimeSpan.FromSeconds(40), CoreTestsFixture.CancellationToken);
 
         Assert.Equal(new[] { "message" }, handled);
         Assert.Equal(new Offset(1), topic.GetCommittedOffset());

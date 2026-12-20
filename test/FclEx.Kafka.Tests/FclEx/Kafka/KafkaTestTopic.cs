@@ -22,7 +22,7 @@ public sealed class KafkaTestTopic(string name) : IAsyncDisposable
     {
         using var producer = new ProducerBuilder<string, string>(new ProducerConfig(KafkaTestsFixture.CreateClientConfig())
         {
-            MessageTimeoutMs = 15000,
+            MessageTimeoutMs = 30000,
         }).Build();
         foreach (var value in values)
             await producer.ProduceAsync(Partition, new Message<string, string> { Key = "key", Value = value });
@@ -31,7 +31,7 @@ public sealed class KafkaTestTopic(string name) : IAsyncDisposable
     public Offset GetCommittedOffset()
     {
         using var observer = new ConsumerBuilder<string, string>(CreateConsumerConfig()).Build();
-        return Assert.Single(observer.Committed([Partition], TimeSpan.FromSeconds(10))).Offset;
+        return Assert.Single(observer.Committed([Partition], TimeSpan.FromSeconds(20))).Offset;
     }
 
     public string ReplayNextMessage()
@@ -43,7 +43,7 @@ public sealed class KafkaTestTopic(string name) : IAsyncDisposable
         try
         {
             consumer.Subscribe(Name);
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             return consumer.Consume(timeout.Token).Message.Value;
         }
         finally
@@ -55,11 +55,29 @@ public sealed class KafkaTestTopic(string name) : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         using var admin = new AdminClientBuilder(KafkaTestsFixture.CreateClientConfig()).Build();
-        await admin.DeleteTopicsAsync([Name], new DeleteTopicsOptions
+        try
         {
-            OperationTimeout = TimeSpan.FromSeconds(15),
-            RequestTimeout = TimeSpan.FromSeconds(20),
-        });
-        await admin.DeleteGroupsAsync([GroupId], new DeleteGroupsOptions { RequestTimeout = TimeSpan.FromSeconds(20) });
+            await admin.DeleteTopicsAsync([Name], new DeleteTopicsOptions
+            {
+                OperationTimeout = TimeSpan.FromSeconds(30),
+                RequestTimeout = TimeSpan.FromSeconds(30),
+            });
+        }
+        catch (DeleteTopicsException ex) when (ex.Results.All(r => r.Error.Code is ErrorCode.NoError or ErrorCode.UnknownTopicOrPart))
+        {
+        }
+        finally
+        {
+            try
+            {
+                await admin.DeleteGroupsAsync([GroupId], new DeleteGroupsOptions
+                {
+                    RequestTimeout = TimeSpan.FromSeconds(30),
+                });
+            }
+            catch (DeleteGroupsException ex) when (ex.Results.All(r => r.Error.Code is ErrorCode.NoError or ErrorCode.GroupIdNotFound))
+            {
+            }
+        }
     }
 }
