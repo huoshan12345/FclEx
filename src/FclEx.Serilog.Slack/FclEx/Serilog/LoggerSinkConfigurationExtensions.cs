@@ -20,13 +20,13 @@ public static class LoggerSinkConfigurationExtensions
     /// <param name="batchSizeLimit">Maximum number of log events per emitted batch. Defaults to 10.</param>
     /// <param name="period">Maximum buffering duration before flushing a batch. Defaults to 1 second.</param>
     /// <param name="httpClientOptions">Optional HTTP client, handler, and Polly retry options for SlackNet requests.</param>
-    /// <param name="deduplicationWindow">Sliding duplicate-suppression window across batches. Defaults to 1 second; pass <see cref="TimeSpan.Zero"/> to disable.</param>
+    /// <param name="options">The options used to configure the Slack sink.</param>
     /// <param name="queueLimit">Maximum number of log events held in the batching queue. Defaults to 1000.</param>
     /// <param name="eagerlyEmitFirstEvent">Whether to emit the first queued event immediately instead of waiting for <paramref name="period"/>. Defaults to <see langword="true"/>.</param>
     /// <returns>The <see cref="LoggerConfiguration"/> for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="configuration"/>, <paramref name="token"/>, or <paramref name="channel"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="token"/> or <paramref name="channel"/> is empty.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSizeLimit"/> or <paramref name="queueLimit"/> is not positive, <paramref name="period"/> is not positive, or <paramref name="deduplicationWindow"/> is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSizeLimit"/> or <paramref name="queueLimit"/> is not positive, <paramref name="period"/> is not positive, or <paramref name="options"/> contains invalid values.</exception>
     public static LoggerConfiguration Slack(
         this LoggerSinkConfiguration configuration,
         string token,
@@ -35,16 +35,16 @@ public static class LoggerSinkConfigurationExtensions
         int batchSizeLimit = 10,
         TimeSpan? period = null,
         HttpClientOptions? httpClientOptions = null,
-        TimeSpan? deduplicationWindow = null,
+        SlackSinkOptions? options = null,
         int queueLimit = 1000,
         bool eagerlyEmitFirstEvent = true)
     {
         Check.NotNull(configuration);
         Check.NotEmpty(token);
         Check.NotEmpty(channel);
-        var batchingOptions = CreateBatchingOptions(batchSizeLimit, period, queueLimit, eagerlyEmitFirstEvent);
 
-        var sink = new SlackSink(token, channel, httpClientOptions, deduplicationWindow);
+        var batchingOptions = CreateBatchingOptions(batchSizeLimit, period, queueLimit, eagerlyEmitFirstEvent);
+        var sink = new SlackSink(token, channel, httpClientOptions, options);
         return configuration.Sink(sink, batchingOptions, restrictedToMinimumLevel);
     }
 
@@ -57,13 +57,13 @@ public static class LoggerSinkConfigurationExtensions
     /// <param name="restrictedToMinimumLevel">The minimum log event level emitted to Slack. Defaults to <see cref="LogEventLevel.Information"/>.</param>
     /// <param name="batchSizeLimit">Maximum number of log events per emitted batch. Defaults to 10.</param>
     /// <param name="period">Maximum buffering duration before flushing a batch. Defaults to 1 second.</param>
-    /// <param name="deduplicationWindow">Sliding duplicate-suppression window across batches. Defaults to 1 second; pass <see cref="TimeSpan.Zero"/> to disable.</param>
+    /// <param name="options">The options used to configure the Slack sink.</param>
     /// <param name="queueLimit">Maximum number of log events held in the batching queue. Defaults to 1000.</param>
     /// <param name="eagerlyEmitFirstEvent">Whether to emit the first queued event immediately instead of waiting for <paramref name="period"/>. Defaults to <see langword="true"/>.</param>
     /// <returns>The <see cref="LoggerConfiguration"/> for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="configuration"/>, <paramref name="client"/>, or <paramref name="channel"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="channel"/> is empty.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSizeLimit"/> or <paramref name="queueLimit"/> is not positive, <paramref name="period"/> is not positive, or <paramref name="deduplicationWindow"/> is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSizeLimit"/> or <paramref name="queueLimit"/> is not positive, <paramref name="period"/> is not positive, or <paramref name="options"/> contains invalid values.</exception>
     public static LoggerConfiguration Slack(
         this LoggerSinkConfiguration configuration,
         ISlackApiClient client,
@@ -71,16 +71,16 @@ public static class LoggerSinkConfigurationExtensions
         LogEventLevel restrictedToMinimumLevel = LogEventLevel.Information,
         int batchSizeLimit = 10,
         TimeSpan? period = null,
-        TimeSpan? deduplicationWindow = null,
+        SlackSinkOptions? options = null,
         int queueLimit = 1000,
         bool eagerlyEmitFirstEvent = true)
     {
         Check.NotNull(configuration);
         Check.NotNull(client);
         Check.NotEmpty(channel);
-        var batchingOptions = CreateBatchingOptions(batchSizeLimit, period, queueLimit, eagerlyEmitFirstEvent);
 
-        var sink = new SlackSink(client, channel, deduplicationWindow);
+        var batchingOptions = CreateBatchingOptions(batchSizeLimit, period, queueLimit, eagerlyEmitFirstEvent);
+        var sink = new SlackSink(client, channel, options);
         return configuration.Sink(sink, batchingOptions, restrictedToMinimumLevel);
     }
 

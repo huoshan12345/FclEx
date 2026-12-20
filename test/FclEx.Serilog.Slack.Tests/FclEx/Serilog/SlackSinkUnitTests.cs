@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Moq;
 using Serilog.Events;
 using Serilog.Parsing;
@@ -18,18 +19,19 @@ public class SlackSinkUnitTests
         Assert.Throws<ArgumentNullException>("client", () => new SlackSink((ISlackApiClient)null!, Channel));
         Assert.Throws<ArgumentNullException>("channel", () => new SlackSink(Mock.Of<ISlackApiClient>(), null!));
         Assert.Throws<ArgumentException>(() => new SlackSink(Mock.Of<ISlackApiClient>(), ""));
-        Assert.Throws<ArgumentOutOfRangeException>("deduplicationWindow",
-            () => new SlackSink(Mock.Of<ISlackApiClient>(), Channel, TimeSpan.FromMilliseconds(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>("options",
+            () => new SlackSink(Mock.Of<ISlackApiClient>(), Channel, options: new SlackSinkOptions { DeduplicationWindow = TimeSpan.FromMilliseconds(-1) }));
 
         Assert.Throws<ArgumentNullException>("token", () => new SlackSink((string)null!, Channel));
         Assert.Throws<ArgumentException>(() => new SlackSink("", Channel));
         Assert.Throws<ArgumentNullException>("channel", () => new SlackSink("xoxb-token", null!));
         Assert.Throws<ArgumentException>(() => new SlackSink("xoxb-token", ""));
-        Assert.Throws<ArgumentOutOfRangeException>("deduplicationWindow",
-            () => new SlackSink("xoxb-token", Channel, deduplicationWindow: TimeSpan.FromSeconds(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>("options",
+            () => new SlackSink("xoxb-token", Channel, options: new SlackSinkOptions { DeduplicationWindow = TimeSpan.FromSeconds(-1) }));
     }
 
     [Fact]
+    [SuppressMessage("ReSharper", "MethodHasAsyncOverload")]
     public async Task Dispose_And_DisposeAsync_AreIdempotent()
     {
         var tokenSink = new SlackSink("xoxb-token", Channel);
@@ -50,7 +52,7 @@ public class SlackSinkUnitTests
     [Fact]
     public async Task EmitBatchAsync_NullEvents_Throws()
     {
-        using var sink = new SlackSink(Mock.Of<ISlackApiClient>(), Channel);
+        await using var sink = new SlackSink(Mock.Of<ISlackApiClient>(), Channel);
         await Assert.ThrowsAsync<ArgumentNullException>("events", () => sink.EmitBatchAsync(null!));
     }
 
@@ -58,7 +60,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_RendersChannelFallbackTextTimestampLevelSourceAndMessage()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         var logEvent = CreateEvent("  Hello {Name}  ", properties:
         [
             new LogEventProperty("Name", new ScalarValue("Tom")),
@@ -82,7 +84,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_NullOrWhitespaceApplication_OmitsAppField(string? appName)
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         var logEvent = CreateEvent("hello", properties:
         [
             new LogEventProperty(Constants.Application, new ScalarValue(appName)),
@@ -99,7 +101,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_WithoutSourceOrException_OmitsOptionalFields()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([CreateEvent("hello")]);
 
@@ -111,7 +113,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_EmptyRenderedMessage_UsesLevelAsFallbackText()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([CreateEvent("   ", level: LogEventLevel.Warning)]);
 
@@ -123,7 +125,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_SpecialCharacters_ArePreservedInPreformattedText()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         const string text = "<value> & *bold* `code`\nsecond line";
 
         await sink.EmitBatchAsync([CreateEvent(text)]);
@@ -136,7 +138,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_EventsAreSentInTimestampOrder()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([
             CreateEvent("third", 2000),
@@ -159,7 +161,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_DuplicatesRespectOneSecondBoundary(int milliseconds, int expectedPosts)
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([CreateEvent("same"), CreateEvent("same", milliseconds)]);
 
@@ -172,7 +174,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_NonAdjacentDuplicatesWithinWindow_AreSkipped()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([
             CreateEvent("same"),
@@ -190,7 +192,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_DuplicateWindow_IsMeasuredFromLastSuccessfulSend()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([
             CreateEvent("same"),
@@ -206,7 +208,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_DifferentLevelsAndSources_AreNotDuplicates()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([
             CreateEvent("same"),
@@ -227,7 +229,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_DeduplicationCarriesAcrossBatchesWithinWindow_AndAllowsAfterExpiry()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([CreateEvent("same", 0)]);
         await sink.EmitBatchAsync([CreateEvent("same", 500)]);
@@ -242,7 +244,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_ZeroDeduplicationWindow_DisablesSuppression()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel, TimeSpan.Zero);
+        await using var sink = new SlackSink(api.Client.Object, Channel, new SlackSinkOptions { DeduplicationWindow = TimeSpan.Zero });
 
         await sink.EmitBatchAsync([CreateEvent("same", 0), CreateEvent("same", 0)]);
         await sink.EmitBatchAsync([CreateEvent("same", 0)]);
@@ -258,7 +260,7 @@ public class SlackSinkUnitTests
             .ThrowsAsync(new InvalidOperationException("Slack unavailable"))
             .ReturnsAsync(new PostMessageResponse())
             .ReturnsAsync(new PostMessageResponse());
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([
             CreateEvent("same"),
@@ -278,7 +280,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_Exception_IsIncludedAndRepeatedLinesAreCollapsed()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         var exception = new InvalidOperationException("boom").SetStackTrace("repeated frame\nrepeated frame\nlast frame");
 
         await sink.EmitBatchAsync([CreateEvent("operation failed", exception: exception)]);
@@ -296,7 +298,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_LongMessageBody_IsTruncatedWithinLimit()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         var longBody = new string('a', 4000);
 
         await sink.EmitBatchAsync([CreateEvent(longBody)]);
@@ -313,7 +315,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_ExceptionLinesThatExceedLimit_AreNotAppended_AndDoNotLeaveOrphanPrefix()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         var exception = new InvalidOperationException("boom").SetStackTrace(new string('x', 3000));
 
         await sink.EmitBatchAsync([CreateEvent("operation failed", exception: exception)]);
@@ -327,7 +329,7 @@ public class SlackSinkUnitTests
 
         // When even the first exception header exceeds remaining space, omit "@x: " completely.
         var api2 = new CapturingSlackApi();
-        using var sink2 = new SlackSink(api2.Client.Object, Channel);
+        await using var sink2 = new SlackSink(api2.Client.Object, Channel);
         var nearLimitMessage = new string('m', 2880);
         var longEx = new InvalidOperationException(new string('e', 500));
 
@@ -365,7 +367,7 @@ public class SlackSinkUnitTests
         string[] expectedFrames)
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
         var exception = new InvalidOperationException("boom").SetStackTrace(string.Join("\n", stackFrames));
 
         await sink.EmitBatchAsync([CreateEvent("operation failed", exception: exception)]);
@@ -382,7 +384,7 @@ public class SlackSinkUnitTests
     public async Task EmitBatchAsync_EmptyBatch_DoesNotPost()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.EmitBatchAsync([]);
 
@@ -394,7 +396,7 @@ public class SlackSinkUnitTests
     public async Task OnEmptyBatchAsync_DoesNotAccessClient()
     {
         var api = new CapturingSlackApi();
-        using var sink = new SlackSink(api.Client.Object, Channel);
+        await using var sink = new SlackSink(api.Client.Object, Channel);
 
         await sink.OnEmptyBatchAsync();
 

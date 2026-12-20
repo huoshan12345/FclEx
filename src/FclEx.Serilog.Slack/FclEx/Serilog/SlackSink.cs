@@ -9,6 +9,40 @@ using static FclEx.Serilog.Constants;
 
 namespace FclEx.Serilog;
 
+public class SlackSinkOptions
+{
+    /// <summary>
+    /// The UTC timestamp member name, defaulting to @t. An empty name omits the timestamp.
+    /// </summary>
+    public string UtcTimeName { get; set; } = "@t";
+    /// <summary>
+    /// The rendered message member name, defaulting to @m. An empty name omits the message.
+    /// </summary>
+    public string MessageName { get; set; } = "@m";
+    /// <summary>
+    /// The event level member name, defaulting to @l. An empty name omits the level.
+    /// </summary>
+    public string LogLevelName { get; set; } = "@l";
+    /// <summary>
+    /// The exception member name, defaulting to @x. An empty name omits exception formatting and output.
+    /// </summary>
+    public string ExceptionName { get; set; } = "@x";
+    /// <summary>
+    /// The application member name, defaulting to @a. An empty name omits the application.
+    /// </summary>
+    public string ApplicationName { get; set; } = "@a";
+    /// <summary>
+    /// The source context member name, defaulting to @s. An empty name omits the source context.
+    /// </summary>
+    public string SourceContextName { get; set; } = "@s";
+    /// <summary>
+    /// Sliding window during which identical rendered log messages (ignoring timestamp) are suppressed across batches.
+    /// </summary>
+    public TimeSpan? DeduplicationWindow { get; set; } = null;
+
+    public static readonly SlackSinkOptions Default = new();
+}
+
 /// <summary>
 /// A Serilog <see cref="IBatchedLogEventSink"/> that formats log events into Slack rich-text preformatted blocks,
 /// suppresses duplicate messages within a configurable sliding window across batches, and delivers them to a Slack channel.
@@ -27,6 +61,7 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
     private readonly string _channel;
     private readonly TimeSpan _deduplicationWindow;
     private readonly Dictionary<string, DateTimeOffset> _recentMessages = new(StringComparer.Ordinal);
+    private readonly SlackSinkOptions _options;
     private int _disposed;
 
     /// <summary>
@@ -36,22 +71,19 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
     /// <param name="token">The Slack API token used to authenticate outgoing requests.</param>
     /// <param name="channel">The destination Slack channel name or ID.</param>
     /// <param name="httpClientOptions">Optional HTTP client, handler, and Polly retry options for SlackNet requests.</param>
-    /// <param name="deduplicationWindow">
-    /// Sliding window during which identical rendered log messages (ignoring timestamp) are suppressed across batches.
-    /// Defaults to 1 second. Pass <see cref="TimeSpan.Zero"/> to disable deduplication.
-    /// </param>
+    /// <param name="options">Optional sink options.</param>
     /// <exception cref="ArgumentNullException"><paramref name="token"/> or <paramref name="channel"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="token"/> or <paramref name="channel"/> is empty.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="deduplicationWindow"/> is negative.</exception>
     public SlackSink(
         string token,
         string channel,
         HttpClientOptions? httpClientOptions = null,
-        TimeSpan? deduplicationWindow = null)
+        SlackSinkOptions? options = null)
     {
         Check.NotEmpty(token);
         Check.NotEmpty(channel);
-        _deduplicationWindow = ResolveDeduplicationWindow(deduplicationWindow);
+        _options = options ?? SlackSinkOptions.Default;
+        _deduplicationWindow = ResolveDeduplicationWindow(_options.DeduplicationWindow);
         _channel = channel;
         _ownedServiceProvider = CreateServiceProvider(token, httpClientOptions);
         _client = _ownedServiceProvider.GetRequiredService<ISlackApiClient>();
@@ -63,21 +95,18 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
     /// </summary>
     /// <param name="client">The client used to post messages.</param>
     /// <param name="channel">The destination Slack channel name or ID.</param>
-    /// <param name="deduplicationWindow">
-    /// Sliding window during which identical rendered log messages (ignoring timestamp) are suppressed across batches.
-    /// Defaults to 1 second. Pass <see cref="TimeSpan.Zero"/> to disable deduplication.
-    /// </param>
+    /// <param name="options">Optional sink options.</param>
     /// <exception cref="ArgumentNullException"><paramref name="client"/> or <paramref name="channel"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="channel"/> is empty.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="deduplicationWindow"/> is negative.</exception>
     public SlackSink(
         ISlackApiClient client,
         string channel,
-        TimeSpan? deduplicationWindow = null)
+        SlackSinkOptions? options = null)
     {
         Check.NotNull(client);
         Check.NotEmpty(channel);
-        _deduplicationWindow = ResolveDeduplicationWindow(deduplicationWindow);
+        _options = options ?? SlackSinkOptions.Default;
+        _deduplicationWindow = ResolveDeduplicationWindow(_options.DeduplicationWindow);
         _client = client;
         _channel = channel;
     }
@@ -168,27 +197,28 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
     /// <param name="logEvent">The log event to render.</param>
     /// <param name="channel">The destination Slack channel name or ID.</param>
     /// <returns>The rendered Slack <see cref="Message"/>.</returns>
-    protected internal static Message RenderSlackMessage(LogEvent logEvent, string channel)
+    protected internal Message RenderSlackMessage(LogEvent logEvent, string channel)
     {
         return RenderSlackMessageWithKey(logEvent, channel).Message;
     }
 
-    private static (Message Message, string DeduplicationKey) RenderSlackMessageWithKey(LogEvent logEvent, string channel)
+    private (Message Message, string DeduplicationKey) RenderSlackMessageWithKey(LogEvent logEvent, string channel)
     {
         using var pooled = StringBuilder.GetCached();
         var sb = pooled.Value;
 
-        sb.Append($"@t: {logEvent.Timestamp:O}").AppendLineFeed();
-        sb.Append($"@l: {logEvent.Level}").AppendLineFeed();
+
+        sb.Append($"{_options.UtcTimeName}: {logEvent.Timestamp:O}").AppendLineFeed();
+        sb.Append($"{_options.LogLevelName}: {logEvent.Level}").AppendLineFeed();
 
         if (TryRenderApplication(logEvent, out var application))
         {
-            sb.Append("@app: ").Append(application).AppendLineFeed();
+            sb.Append($"{_options.ApplicationName}: ").Append(application).AppendLineFeed();
         }
 
         if (logEvent.Properties.TryGetValue(SourceContext, out var source))
         {
-            sb.Append("@s: ");
+            sb.Append($"{_options.SourceContextName}: ");
             using var writer = new StringWriter(sb);
             source.Render(writer, "l");
             sb.AppendLineFeed();
@@ -264,9 +294,9 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
         return false;
     }
 
-    private static void AppendMessageLine(StringBuilder sb, string renderedMessage)
+    private void AppendMessageLine(StringBuilder sb, string renderedMessage)
     {
-        const string prefix = "@m: ";
+        var prefix = $"{_options.MessageName}: ";
         if (sb.Length + prefix.Length + renderedMessage.Length + 1 <= MaxLength)
         {
             sb.Append(prefix).Append(renderedMessage).AppendLineFeed();
@@ -291,7 +321,7 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
         }
     }
 
-    private static void AppendException(StringBuilder sb, LogEvent logEvent, string renderedMessage)
+    private void AppendException(StringBuilder sb, LogEvent logEvent, string renderedMessage)
     {
         if (logEvent.GetOriginalException() is not { } ex)
             return;
@@ -305,7 +335,7 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
                 ? $"{item} (x{count})"
                 : item;
 
-            const string prefix = "@x: ";
+            var prefix = $"{_options.ExceptionName} : ";
             var requiredLength = (isFirstLine ? prefix.Length : 0) + line.Length + 1;
             if (sb.Length + requiredLength > MaxLength)
                 return;
@@ -326,8 +356,10 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
             return;
 
         List<string>? expiredKeys = null;
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var pair in _recentMessages)
         {
+            // ReSharper disable once InvertIf
             if ((referenceTimestamp - pair.Value).Duration() >= _deduplicationWindow)
             {
                 expiredKeys ??= [];
@@ -347,9 +379,8 @@ public class SlackSink : IBatchedLogEventSink, IDisposable, IAsyncDisposable
     private static TimeSpan ResolveDeduplicationWindow(TimeSpan? deduplicationWindow)
     {
         var window = deduplicationWindow ?? DefaultDeduplicationWindow;
-        if (window < TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(deduplicationWindow), window, "Deduplication window cannot be negative.");
-
-        return window;
+        return window < TimeSpan.Zero
+            ? throw new ArgumentOutOfRangeException(nameof(deduplicationWindow), window, "Deduplication window cannot be negative.")
+            : window;
     }
 }

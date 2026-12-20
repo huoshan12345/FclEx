@@ -33,7 +33,7 @@ public class LoggerSinkConfigurationExtensionsTests
                 restrictedToMinimumLevel: LogEventLevel.Warning,
                 batchSizeLimit: 5,
                 period: TimeSpan.FromMilliseconds(50),
-                deduplicationWindow: TimeSpan.Zero)
+                options: new SlackSinkOptions { DeduplicationWindow = TimeSpan.Zero })
             .CreateLogger())
         {
             logger.Information("filtered out");
@@ -80,6 +80,6 @@ public class LoggerSinkConfigurationExtensionsTests
         Assert.Throws<ArgumentOutOfRangeException>("batchSizeLimit", () => cfg.WriteTo.Slack(client, "C1", batchSizeLimit: 0));
         Assert.Throws<ArgumentOutOfRangeException>("queueLimit", () => cfg.WriteTo.Slack(client, "C1", queueLimit: 0));
         Assert.Throws<ArgumentOutOfRangeException>("period", () => cfg.WriteTo.Slack(client, "C1", period: TimeSpan.Zero));
-        Assert.Throws<ArgumentOutOfRangeException>("deduplicationWindow", () => cfg.WriteTo.Slack(client, "C1", deduplicationWindow: TimeSpan.FromMilliseconds(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>("deduplicationWindow", () => cfg.WriteTo.Slack(client, "C1", options: new SlackSinkOptions { DeduplicationWindow = TimeSpan.FromMilliseconds(-1) }));
     }
 }
