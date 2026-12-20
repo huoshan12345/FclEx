@@ -6,18 +6,19 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" PrivateAssets="all" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
     <PackageReference Include="MySql.Data" />
     <PackageReference Include="MySqlConnector" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Condition="$(SupportOracle)" />
-    <ProjectReference Include="../../src/FclEx.Dapper/FclEx.Dapper.csproj" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.StartsWith('net4'))">
     <Reference Include="System.ComponentModel.DataAnnotations" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\FclEx.Xunit.v3\FclEx.Xunit.v3.csproj" />
+    <ProjectReference Include="..\..\src\FclEx.Dapper\FclEx.Dapper.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Schemas/Sqlite.sql" LogicalName="FclEx.DatabaseTesting.Sqlite.sql" />

@@ -3,6 +3,7 @@
     <Description>Foundational extensions, operation results, action pipelines, domain entity contracts and data comparers, collection helpers, JSON/XML helpers, and general utilities.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" PrivateAssets="all" />
     <PackageReference Include="System.Text.Json" />
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
