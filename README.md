@@ -1,4 +1,4 @@
-# FclEx [![LICENSE](https://img.shields.io/github/license/mashape/apistatus.svg?style=flat)](LICENSE.TXT) [![Build](https://github.com/huoshan12345/FclEx/actions/workflows/build.yml/badge.svg)](https://github.com/huoshan12345/FclEx/actions/workflows/build.yml)
+# FclEx [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE.TXT) [![Build](https://github.com/huoshan12345/FclEx/actions/workflows/build.yml/badge.svg)](https://github.com/huoshan12345/FclEx/actions/workflows/build.yml)
 
 FclEx means **fundamental class libraries extensions**.
 
